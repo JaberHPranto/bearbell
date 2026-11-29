@@ -1,0 +1,221 @@
+# Bearbell: Technical Architecture
+
+_Agreed · 29 Nov 2026 · companion to bearbell-requirements.md_
+
+Single user (Pranto), Samsung S24, Chrome on Android, installed as a PWA. Code quality and clear boundaries matter more than speed of delivery.
+
+---
+
+## 1. Decisions
+
+| Area            | Decision                                                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App             | Vite + React + TypeScript (`strict`, `noUncheckedIndexedAccess`), single-page app                                                                                                                            |
+| Hosting         | Cloudflare Pages (static)                                                                                                                                                                                    |
+| Backend         | Supabase: Auth, Postgres, Storage, Edge Functions, `pg_cron`                                                                                                                                                 |
+| Schema          | **Drizzle** is the single source of truth: `drizzle-kit` writes SQL migrations into `supabase/migrations/`; `drizzle-zod` generates zod schemas; app types come from `z.infer`                               |
+| Migrations      | Applied with the Supabase CLI (`supabase db reset` locally, `supabase db push` to production). Hand-written SQL (triggers, cron jobs, storage policies) goes in custom Drizzle migrations in the same folder |
+| Queries         | `supabase-js` in the app (RLS enforced). Drizzle is never used for queries in the browser                                                                                                                    |
+| Local data      | **Local-first**: Dexie (IndexedDB) is what the app reads and writes; an outbox syncs to Supabase                                                                                                             |
+| Conflicts       | Last-write-wins per row **by the phone's timestamp** (`client_updated_at`); soft deletes (`deleted_at`) everywhere; tombstones purged after 90 days by a cron job                                            |
+| IDs and time    | UUIDv7 generated on the phone; timestamps in UTC; a separate local `training_date` (Asia/Dhaka, week starts Monday; a session belongs to the day it started)                                                 |
+| Units           | kg only; `numeric(6,2)`; no unit setting                                                                                                                                                                     |
+| Domain rules    | Pure TypeScript in `src/domain/` with no React, Dexie or Supabase imports (enforced by Biome `noRestrictedImports`)                                                                                          |
+| AI              | One Supabase Edge Function `ai`, OpenRouter key in Supabase secrets; contracts in `shared/contracts/` (hand-written zod) imported by app and function                                                        |
+| Edge deploys    | Per-function `deno.json` import map (`@shared/` → `../../shared/`, `zod` → `npm:zod`); always `supabase functions deploy --use-api`                                                                          |
+| UI              | Tailwind v4 with design tokens as CSS variables, `data-theme` for light/dark; shadcn/ui on **Base UI** (uses `render`, not `asChild`); Motion for Kuma and sheets                                            |
+| Routing         | TanStack Router                                                                                                                                                                                              |
+| Active workout  | Zustand store persisted to Dexie on every change                                                                                                                                                             |
+| Lint/format     | Biome                                                                                                                                                                                                        |
+| Tests           | Vitest only, for domain rules and sync logic. No component tests, no Playwright                                                                                                                              |
+| Checks          | lefthook pre-push: `tsc --noEmit`, `biome check`, `vitest run`, `vite build`, `drizzle-kit check`. No CI/CD for now                                                                                          |
+| Environments    | Local Supabase stack (CLI + Docker) for development; one production project                                                                                                                                  |
+| Notifications   | Web Push (VAPID) sent by a scheduled Edge Function via `pg_cron`; rest-timer chime stays on the phone                                                                                                        |
+| Errors          | No error service for now                                                                                                                                                                                     |
+| Backups         | In-app JSON export; `pnpm backup` runs `pg_dump` against the production connection string (local `.env`, never committed; `pg_dump` major version must match the server)                                     |
+| Package manager | pnpm                                                                                                                                                                                                         |
+
+---
+
+## 2. Repository layout
+
+```
+bearbell/
+  src/
+    domain/          pure rules: records, streaks, week planner, progression, xp, awards, food goals
+    data/            dexie schema, repositories, outbox, sync engine, supabase client
+    features/        today/, workout/, plan/, progress/, profile/, settings/, food/, ai/
+    ui/              shadcn components (Base UI), tokens, Kuma, stickers, medals
+    routes/          TanStack Router route tree
+    app/             providers, service worker registration, theme
+  shared/
+    contracts/       zod contracts for AI features (quick-log, food-checkin, swap, missed-day, recap)
+  db/
+    schema/          Drizzle tables, one file per area
+    seed/            exercise library seed (JSON)
+  supabase/
+    migrations/      generated + custom SQL
+    functions/
+      ai/            index.ts, deno.json
+      push/          scheduled reminders, deno.json
+    config.toml
+  scripts/           backup.sh
+  public/            icons, manifest, poses, stickers
+```
+
+**Import rules (enforced by Biome):**
+
+- `src/domain` imports nothing from `react`, `dexie`, `@supabase/*`, `src/data`, `src/features`, `src/ui`
+- `src/features` may import `domain`, `data`, `ui`; never another feature's internals
+- `shared/contracts` imports only `zod`
+
+---
+
+## 3. Data model (first draft)
+
+Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) · `created_at` · `client_updated_at` (phone time, decides conflicts) · `updated_at` (server time, pull cursor) · `deleted_at`.
+
+**Training structure**
+
+- `exercises`: name, equipment (barbell, dumbbell, machine, cable, smith, bodyweight), primary_muscle, secondary_muscles[], is_custom, is_favourite, archived_at, note. Seeded from a hand-made list of commonly used exercises; Pranto can add, edit and delete his own. Deleting an exercise that has history archives it (hidden from pickers, history and PRs kept); one with no history is soft-deleted.
+- `exercise_setups`: exercise_id, items jsonb `[{label, value}]`, gym_id (nullable, for later)
+- `programs`: name, kind (split, full_body, upper_lower), days_per_week, is_active
+- `routines`: program_id, name, weekday (1–7, nullable), position
+- `routine_slots`: routine_id, muscle, min_count, max_count, position
+- `slot_pool_items`: slot_id, exercise_id, is_usual, position
+- `program_weeks`: week_start, program_id (which program and goal applied that week; keeps streaks honest after switching)
+- `week_actions`: week_start, routine_id, action (skipped)
+
+**Logging**
+
+- `sessions`: routine_id?, program_id?, training_date, started_at, ended_at, status (active, finished, discarded), note
+- `session_exercises`: session_id, exercise_id, slot_id?, swapped_from_exercise_id?, is_addon, position
+- `sets`: session_exercise_id, position, kind (warmup, working), weight_kg, reps, completed_at, source (manual, voice, text)
+
+**Stored results** (kept even if rules change later)
+
+- `personal_records`: exercise_id, set_id, kind (heaviest, e1rm, most_reps_at_weight), value, weight_kg, reps, achieved_at
+- `awards`: kind (medal, badge), code, tier?, earned_at
+- `xp_events`: source (workout, pr, goal_week, medal, badge, clean_day), ref_id, amount, at
+
+**Daily, food, body**
+
+- `daily_logs`: date (unique), quality 1–5, energy, sleep, soreness, note
+- `food_logs`: date (unique), rating (clean, mostly, junk, treat), protein (yes, unsure, no), tags[], note
+- `body_weights`: date, kg
+- `measurements`: date, kind, cm
+- `progress_photos`: date, storage_path (private bucket, short-lived signed URLs)
+
+**Settings and system**
+
+- `settings` (one row): rest_default_s, reminder_time, food_checkin_time, weekend_food_default, clean_goal, plates jsonb, ai_features jsonb
+- `push_subscriptions`: endpoint, keys jsonb
+- `ai_usage` (server writes only): feature, model, tokens_in, tokens_out, cost_usd, latency_ms, ok, error_code
+
+**Calculated on the phone, not stored:** tonnage, weekly volume, muscle split, streak length, level (from `xp_events`), medal progress, food calendar.
+
+**Security:** RLS on every table, `user_id = auth.uid()`; public sign-ups disabled; `ai_usage` readable but not writable by the client; Storage bucket private.
+
+---
+
+## 4. Sync
+
+**Writes (always local first)**
+
+1. A Dexie transaction writes the row **and** an outbox entry `{table, id, op, queued_at}`.
+2. The UI updates immediately from Dexie (live queries).
+
+**Push**
+
+- Triggers: app start, `online` event, `visibilitychange` to visible, a set ticked (debounced), workout finished.
+- Outbox entries are sent in batches per table with `upsert` on `id`, parent tables first (session → session_exercises → sets).
+- An entry is deleted only after the server confirms it. Failures back off and retry.
+
+**Pull**
+
+- Per table: rows with server `updated_at` greater than the last cursor, paged. Apply to Dexie unless that row still has a pending outbox entry (local change wins until pushed).
+
+**Conflicts:** last-write-wins per row using the phone's `client_updated_at`. A server trigger refuses an upsert whose `client_updated_at` is older than the stored one, so an old offline edit can never overwrite a newer one. The trigger also sets the server `updated_at`, which only drives the pull cursor.
+
+**Local window**
+
+- Always on the phone: exercises, setups, programs, routines, slots, pools, settings, PRs, awards, XP events, the last 12 weeks of sessions, sets, daily and food logs, body weights.
+- Older sessions are evicted once synced, and fetched on demand when opening old history.
+
+**Active workout draft**
+
+- Zustand store, persisted to a Dexie `draft` table on every change; reopens where it left off if Chrome is killed.
+- On Finish: one transaction writes the session, exercises and sets, plus outbox entries.
+- The draft is cleared only when those outbox entries have synced.
+
+---
+
+## 5. Domain modules (`src/domain`)
+
+| Module        | Responsibility                                                                          |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `records`     | PR detection (heaviest, estimated 1RM, most reps at a weight) per exercise              |
+| `progression` | Next-set weight suggestion from recent sets and the plates owned                        |
+| `week`        | Planned vs done, missed workouts, swaps, expiry at week end, the "do X instead" options |
+| `streaks`     | Goal weeks using the program that applied that week                                     |
+| `xp`          | XP events and levels (rules in section 6a)                                              |
+| `awards`      | Medal ladders and badge rules; progress and newly earned                                |
+| `food`        | Weekly clean-day goal, weekend default, tag trends                                      |
+| `volume`      | Tonnage, weekly volume, muscle split                                                    |
+| `plates`      | Plate calculator                                                                        |
+
+All are pure functions with Vitest tests; fixtures describe real weeks (e.g. "missed Wednesday, did Legs on Thursday").
+
+---
+
+## 6. AI Edge Function
+
+```
+check login → check allowed user id → rate limit and monthly budget
+→ validate input (shared contract) → build prompt on the server
+→ OpenRouter (model per feature, timeout) → parse JSON
+→ validate output (shared contract, retry once) → log to ai_usage → return
+```
+Guardrails as in the requirements (section 6).
+
+## 6a. XP and levels (decided)
+
+| Event                     | XP                                                                  |
+| ------------------------- | ------------------------------------------------------------------- |
+| Workout finished          | +100                                                                |
+| Personal record           | +25 each (max 3 per session, so PR-heavy days don't distort levels) |
+| Goal week hit             | +150                                                                |
+| Medal earned              | bronze +25 · silver +50 · gold +100 · gem +200                      |
+| Kuma badge earned         | +50                                                                 |
+| Clean or mostly-clean day | +10                                                                 |
+| Planned treat or junk day | 0 (never negative)                                                  |
+
+- XP never goes down: there are no penalties.
+- Going from level n to n+1 needs **250 × (n + 1) XP** (level 4 → 5 needs 1,250).
+- A typical goal week (5 workouts, goal bonus, about one PR, 5 clean days) earns about 725 XP: early levels take 1–2 weeks, level 20 takes about 7 weeks.
+- Every award is written as an `xp_events` row when it happens, so changing these numbers later never rewrites past levels.
+
+---
+
+## 7. Build order
+
+| Step                       | Goal                                                                                                                                                                                  | Result                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **M0 · Foundations**       | Repo, pnpm, Vite, TypeScript, Biome, Vitest, lefthook; local Supabase; Drizzle → first migration; RLS; Auth; PWA installable on the S24; **spike: Edge Function importing `shared/`** | Empty app installs and signs in      |
+| **M1 · Log a workout**     | Exercise seed, basic routines and pools, active workout with draft, sets with "Previous", manual rest timer, finish, outbox and sync                                                  | Usable at the gym                    |
+| **M2 · Plan and Today**    | Programs, weekly split, flexible week (missed, swap, skip), Today screen, machine setups, swaps from pools, add-ons                                                                   | The week works the way Pranto trains |
+| **M3 · Progress**          | History, PR detection, strength charts, volume, muscle split, heatmap                                                                                                                 | Progress tab                         |
+| **M4 · Daily, food, body** | Daily log, food check-in, bodyweight, measurements, private photos                                                                                                                    | Full daily loop                      |
+| **M5 · Habits and Kuma**   | Streaks, XP, medals, badges, Kuma moods and stickers, Web Push reminders                                                                                                              | The fun layer                        |
+| **M6 · AI phase 1**        | Quick log, smart swap, missed-day helper, weekly recap, AI settings                                                                                                                   | AI features                          |
+| **M7 · Polish**            | Onboarding, dark-theme pass, empty states, JSON export, backup script                                                                                                                 | Ready for daily use                  |
+| Later                      | Choose a focus, Ask Kuma                                                                                                                                                              | AI phase 2                           |
+
+---
+
+## 8. Settled questions
+
+1. **Exercise library:** hand-made seed of commonly used exercises; full add, edit and delete in the app.
+2. **XP rules:** section 6a.
+3. **Conflicts:** the phone's timestamp decides (section 4).
+4. **Tests:** Vitest for domain and sync only.

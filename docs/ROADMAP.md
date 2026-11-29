@@ -1,0 +1,73 @@
+# Bearbell roadmap
+
+One milestone at a time. Details: [architecture](./architecture.md) · [requirements](./requirements.md).
+
+## M0 · Foundations
+
+- [x] Vite + React + TypeScript (strict, `noUncheckedIndexedAccess`), pnpm
+- [x] Biome (format + lint) with import boundaries for `src/domain` and `shared/`
+- [x] Vitest; lefthook pre-push runs typecheck, lint, tests, build and migration checks
+- [x] Tailwind v4 with light/dark design tokens; Fredoka + Nunito self-hosted
+- [x] TanStack Router (file-based) with auth guard
+- [x] Supabase config: sign-ups off, email OTP, no auto-exposed tables
+- [x] Drizzle schema as source of truth → SQL migrations in `supabase/migrations`
+- [x] Sync columns, owner-only RLS, last-write-wins trigger, explicit grants (verified on Postgres 17: 14 checks)
+- [x] zod schemas derived with drizzle-zod
+- [x] Email OTP sign-in (code, not magic link, so it stays inside the installed PWA)
+- [x] PWA: manifest, icons, service worker, update prompt
+- [x] `hello` Edge Function importing `shared/contracts` via `deno.json`
+- [x] First domain module (`time`: training date in Dhaka, Monday weeks) with tests
+- [x] `pnpm backup` (pg_dump) script
+- [ ] **Pranto:** create the production Supabase project and the single user
+- [ ] **Pranto:** `pnpm db:start` + `pnpm db:reset` locally (needs Docker)
+- [ ] **Pranto:** `supabase link`, `pnpm db:push`, `pnpm functions:deploy` → press "Ping" on Today
+- [ ] **Pranto:** deploy to Cloudflare Pages and install on the S24
+
+## M1 · Log a workout
+
+- [ ] shadcn/ui on Base UI; base components restyled to the tokens
+- [ ] Dexie database, outbox, push/pull sync engine (+ tests), 12-week window
+- [ ] Tombstone purge cron (90 days)
+- [ ] Exercise seed (hand-made list of common exercises); add / edit / archive exercises
+- [ ] Basic routines with slots and pools
+- [ ] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets
+- [ ] Manual rest timer with chime + vibration; screen wake lock
+- [ ] Finish workout → outbox → sync; draft cleared after sync
+
+## M2 · Plan and Today
+
+- [ ] Programs and weekly split; switch program
+- [ ] Flexible week: missed, swap, skip, expiry (domain `week` + tests)
+- [ ] Today screen; machine setups; swaps from pools; add-ons
+
+## M3 · Progress
+
+- [ ] History, repeat session, save as routine
+- [ ] PR detection (domain `records` + tests), stored PRs
+- [ ] Strength charts, weekly volume, muscle split, heatmap
+
+## M4 · Daily, food, body
+
+- [ ] Daily log; food check-in (weekend default); protein
+- [ ] Bodyweight, measurements, private progress photos
+
+## M5 · Habits and Kuma
+
+- [ ] Streaks (per-week program goal), XP ledger and levels
+- [ ] Medals (25) and Kuma badges (12)
+- [ ] Kuma moods, stickers, celebrations
+- [ ] Web Push reminders via `pg_cron` + Edge Function
+
+## M6 · AI phase 1
+
+- [ ] `ai` Edge Function with guardrails (auth, allow-list, rate limit, budget, contracts, usage log)
+- [ ] Quick log (voice/text), smart swap, missed-day helper, weekly recap
+- [ ] Settings › AI
+
+## M7 · Polish
+
+- [ ] Onboarding, empty states, dark-theme pass, JSON export
+
+## Later
+
+- [ ] Choose a focus · Ask Kuma

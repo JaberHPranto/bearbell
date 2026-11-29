@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!src/routeTree.gen.ts",
+      "!supabase/migrations/meta",
+      "!dev-dist",
+      "!supabase/config.jsonc"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": { "quoteStyle": "single", "semicolons": "always", "trailingCommas": "all" }
+  },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "suspicious": { "noConsole": { "level": "warn", "options": { "allow": ["warn", "error"] } } },
+      "style": { "noNonNullAssertion": "error", "useImportType": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/domain/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "Domain rules must stay framework-free.",
+                  "react-dom": "Domain rules must stay framework-free.",
+                  "dexie": "Domain rules must not touch storage. Use src/data.",
+                  "@supabase/supabase-js": "Domain rules must not touch the network. Use src/data."
+                },
+                "patterns": [
+                  {
+                    "group": ["@/data/**", "@/features/**", "@/ui/**", "@/routes/**", "@/app/**"],
+                    "message": "src/domain may only import other domain modules, zod and shared contracts."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/**", "react", "react-dom", "dexie", "@supabase/**"],
+                    "message": "shared/ is also bundled into Edge Functions (Deno): only zod and relative .ts imports."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

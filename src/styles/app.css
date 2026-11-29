@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* Dark mode follows the data-theme attribute on <html>, not the OS media query,
+   so the in-app theme setting (light / dark / system) is the single switch. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Design tokens. Names match the design system board. */
+:root {
+  --bg: #fef6ee;
+  --surface: #ffffff;
+  --sub: #f8ede2;
+  --line: #f0e1d3;
+  --ink: #2e211b;
+  --muted: #7a6659;
+  --ember: #f2701f;
+  --ember-ink: #a8430a;
+  --ember-soft: #fde3d2;
+  --ember-shadow: #c9561a;
+  --honey: #f6b524;
+  --honey-soft: #fff1c9;
+  --mint: #2e9e70;
+  --mint-soft: #dcf3e8;
+  --danger: #b3261e;
+  --card-shadow: 0 6px 18px rgb(120 72 40 / 0.07);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #141113;
+  --surface: #1f1a1d;
+  --sub: #2a2427;
+  --line: #332b30;
+  --ink: #f6eee8;
+  --muted: #a99a94;
+  --ember: #ff7a2f;
+  --ember-ink: #ff9a5c;
+  --ember-soft: #3a2419;
+  --ember-shadow: #b5501a;
+  --honey: #ffc23d;
+  --honey-soft: #3a2f14;
+  --mint: #3ecf8e;
+  --mint-soft: #173327;
+  --danger: #ff8a80;
+  /* Dark theme uses borders instead of shadows. */
+  --card-shadow: none;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sub: var(--sub);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-ember: var(--ember);
+  --color-ember-ink: var(--ember-ink);
+  --color-ember-soft: var(--ember-soft);
+  --color-ember-shadow: var(--ember-shadow);
+  --color-honey: var(--honey);
+  --color-honey-soft: var(--honey-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-danger: var(--danger);
+
+  --font-display: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+
+  --radius-card: 24px;
+  --radius-tile: 18px;
+  --radius-button: 16px;
+
+  --shadow-card: var(--card-shadow);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ember);
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,21 @@
+# Runs before every push. A failing step blocks the push.
+pre-push:
+  piped: true
+  commands:
+    1_typecheck:
+      run: pnpm typecheck
+    2_lint:
+      run: pnpm lint
+    3_test:
+      run: pnpm test
+    4_build:
+      run: pnpm build
+    5_migrations:
+      run: pnpm db:check
+
+pre-commit:
+  commands:
+    format:
+      glob: "*.{ts,tsx,js,json,css}"
+      run: pnpm biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true

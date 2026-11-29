@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#F2701F" />
+    <meta name="description" content="Personal strength training logger with Kuma." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>Bearbell</title>
+    <script>
+      // Set the theme before first paint to avoid a flash. The saved setting (later from the
+      // settings table) wins; until then, follow the system.
+      (() => {
+        const saved = localStorage.getItem('bearbell:theme');
+        const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme =
+          saved === 'light' || saved === 'dark' ? saved : system;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
