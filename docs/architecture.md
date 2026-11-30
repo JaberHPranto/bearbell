@@ -165,7 +165,7 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 | `xp`          | XP events and levels (rules in section 6a)                                              |
 | `awards`      | Medal ladders and badge rules; progress and newly earned                                |
 | `food`        | Weekly clean-day goal, weekend default, tag trends                                      |
-| `volume`      | Tonnage, weekly volume, muscle split                                                    |
+| `volume`      | Weekly volume, muscle split, training heatmap, strength series (built)                  |
 | `plates`      | Plate calculator                                                                        |
 
 All are pure functions with Vitest tests; fixtures describe real weeks (e.g. "missed Wednesday, did Legs on Thursday").

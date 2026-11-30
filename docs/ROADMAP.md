@@ -52,7 +52,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 - [x] History (last 12 weeks on the phone), repeat session, save as routine, delete workout
 - [x] PR detection (domain `records` + tests), stored PRs; new-record card on the finished screen, PR chips in history
-- [ ] Strength charts, weekly volume, muscle split, heatmap
+- [x] Strength chart (estimated 1RM, records marked), weekly volume, muscle split, training heatmap (hand-drawn SVG, no chart library; last 12 weeks on the phone)
 
 ## M4 · Daily, food, body
 
