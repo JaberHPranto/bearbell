@@ -5,12 +5,14 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   smallint,
   time,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type { AiFeature } from '../../shared/ai/guard.ts';
 import { ownerPolicies, syncColumns } from './columns';
 
 export const themeEnum = pgEnum('theme', ['system', 'light', 'dark']);
@@ -44,6 +46,15 @@ export const settings = pgTable(
     remindTraining: boolean('remind_training').notNull().default(true),
     remindStreak: boolean('remind_streak').notNull().default(true),
     remindFood: boolean('remind_food').notNull().default(true),
+    /** AI switches per feature; a feature that isn't listed is on. */
+    aiFeatures: jsonb('ai_features')
+      .$type<Partial<Record<AiFeature, boolean>>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    /** Monthly AI spend limit in US dollars. AI switches itself off for the month when it's reached. */
+    aiBudgetUsd: numeric('ai_budget_usd', { precision: 6, scale: 2, mode: 'number' })
+      .notNull()
+      .default(5),
     foodCheckinTime: time('food_checkin_time').notNull().default('08:00'),
     /** Weekends open the food check-in with "planned treat" preselected. */
     weekendFoodDefault: boolean('weekend_food_default').notNull().default(true),
@@ -63,6 +74,7 @@ export const settings = pgTable(
     index('settings_pull_cursor').on(t.userId, t.updatedAt, t.id),
     check('settings_rest_range', sql`${t.restDefaultSeconds} between 15 and 900`),
     check('settings_clean_goal_range', sql`${t.cleanGoal} between 1 and 7`),
+    check('settings_ai_budget_range', sql`${t.aiBudgetUsd} between 0 and 100`),
     ...ownerPolicies(),
   ],
 );

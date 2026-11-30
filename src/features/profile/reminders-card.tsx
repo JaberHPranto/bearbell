@@ -8,6 +8,7 @@ import { useStore } from '@/data/store-context';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { inputClass } from '@/ui/field';
+import { Toggle } from '@/ui/toggle';
 
 /** Push reminders: switch them on for this phone, then pick which ones and when. */
 export function RemindersCard() {
@@ -84,27 +85,5 @@ export function RemindersCard() {
         </p>
       )}
     </Card>
-  );
-}
-
-function Toggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-extrabold">
-      {label}
-      <input
-        type="checkbox"
-        className="size-6 shrink-0 accent-[var(--ember)]"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-    </label>
   );
 }

@@ -33,6 +33,8 @@ export async function ensureUserBasics(store: BootstrapStore): Promise<void> {
         remindTraining: true,
         remindStreak: true,
         remindFood: true,
+        aiFeatures: {},
+        aiBudgetUsd: 5,
         foodCheckinTime: '08:00:00',
         weekendFoodDefault: true,
         cleanGoal: 5,

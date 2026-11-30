@@ -125,6 +125,21 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
   uploaded can still get a reminder that day.
 - The rest-timer alarm while the phone is locked is still not solved by this (see above).
 
+### AI (M6)
+
+- Model ids in `shared/ai/models.ts` (`google/gemini-2.5-flash` for every feature) are unconfirmed
+  defaults: check OpenRouter's current list and your key's limits before the first deploy. Swapping
+  is a one-line change.
+- Set-up is manual: put a credit limit on the OpenRouter key (a few dollars a month, the last line
+  of defence), then `supabase secrets set OPENROUTER_API_KEY=… ALLOWED_USER_ID=<your user id>` and
+  `pnpm functions:deploy`. Until then every AI feature falls back to doing it by hand.
+- The monthly budget and the "this month" window follow Dhaka's calendar. Cost comes from
+  OpenRouter's own `usage.cost`; if a provider omits it the call is logged at $0, so the key's
+  credit limit matters.
+- The 30-second repeat memory and the rate limits are per function instance and per logged call,
+  so they are a guard against loops and double taps, not a precise quota.
+- The ai function was only smoke-tested in Node with stubs (no Deno here, no real OpenRouter call).
+
 ### Awards
 
 - Medals: gold is a distinct metal colour, not honey (honey stays for XP, records and today).
@@ -155,6 +170,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ## Not yet verified on a real device
 
+- [ ] AI: one real call from the phone once the key is set (and the cost showing in Profile › AI)
 - [ ] Push reminders on the S24: permission prompt, a real notification, tap opens the app
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome
 - [ ] Offline workout at the gym, then sync when back online

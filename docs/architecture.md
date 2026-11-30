@@ -109,9 +109,9 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 **Settings and system**
 
-- `settings` (one row): theme, rest_default_seconds, reminder_time, bar_kg, plates_kg, food_checkin_time, weekend_food_default, clean_goal, slip_tags, win_tags (ai_features comes with M6)
+- `settings` (one row): theme, rest_default_seconds, reminder_time, bar_kg, plates_kg, food_checkin_time, weekend_food_default, clean_goal, slip_tags, win_tags, ai_features (per-feature on/off, a feature not listed is on), ai_budget_usd (default 5)
 - `push_subscriptions`: endpoint, keys jsonb
-- `ai_usage` (server writes only): feature, model, tokens_in, tokens_out, cost_usd, latency_ms, ok, error_code
+- `ai_usage` (server writes only, not synced; the phone reads its own rows): feature, model, tokens_in, tokens_out, cost_usd, latency_ms, ok, error_code. Requests refused by a guard are not logged
 
 **Calculated on the phone, not stored:** tonnage, weekly volume, muscle split, streak length, level (from `xp_events`), medal progress, food calendar.
 
@@ -176,12 +176,16 @@ All are pure functions with Vitest tests; fixtures describe real weeks (e.g. "mi
 ## 6. AI Edge Function
 
 ```
-check login → check allowed user id → rate limit and monthly budget
-→ validate input (shared contract) → build prompt on the server
-→ OpenRouter (model per feature, timeout) → parse JSON
-→ validate output (shared contract, retry once) → log to ai_usage → return
+check login → check allowed user id → kill switch, Settings switch, rate limit, monthly budget
+→ answer repeats from a 30 s memory → validate input (feature contract)
+→ fixed prompt, user text fenced as data → OpenRouter (model per feature, timeout)
+→ parse JSON → validate output (retry once) → log to ai_usage → return
 ```
-Guardrails as in the requirements (section 6).
+
+- **Where things live:** gate rules and the Dhaka month/day boundaries in `shared/ai/guard.ts`; the request pipeline (everything except the network) in `shared/ai/pipeline.ts`; per-feature contract, prompt and limits in `shared/ai/features.ts`; allow-listed models in `shared/ai/models.ts`; the envelope in `shared/contracts/ai.ts`. All pure and tested in Vitest with a fake model. `supabase/functions/ai/` only wires them to Supabase and OpenRouter.
+- **Replies:** refusals are `200 { ok: false, code }` so the phone can say why (budget, rate limit, switch off…). Only a missing or wrong login is 403.
+- **Phone:** `src/data/ai.ts` `askAi(feature, input, outputSchema)` re-validates the answer; nothing is saved from it. Profile › AI holds the switches, the budget and this month's cost.
+- **Function secrets:** `OPENROUTER_API_KEY`, `ALLOWED_USER_ID` (your Supabase user id), optional `AI_ENABLED=false` (kill switch) and `SITE_URL`. Deploy with `pnpm functions:deploy`; `verify_jwt` stays on.
 
 ## 6a. XP and levels (decided)
 

@@ -2,6 +2,7 @@ import { useSignOut } from '@/features/auth/use-sign-out';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Kuma } from '@/ui/kuma';
+import { AiCard } from './ai-card';
 import { AwardsLink } from './awards-link';
 import { Diagnostics } from './diagnostics';
 import { FoodSettingsCard } from './food-settings';
@@ -29,6 +30,7 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
       <MeasurementsCard />
       <PhotosCard />
       <RemindersCard />
+      <AiCard />
       <FoodSettingsCard />
       <Diagnostics />
       <Button variant="danger" onClick={signOut} disabled={busy}>

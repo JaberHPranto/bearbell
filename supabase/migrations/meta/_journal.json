@@ -113,6 +113,20 @@
       "when": 1796035967380,
       "tag": "20261130105247_m5_push_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796036385453,
+      "tag": "20261130105945_m6_ai",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796036388341,
+      "tag": "20261130105948_m6_ai_access",
+      "breakpoints": true
     }
   ]
 }
