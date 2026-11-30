@@ -49,7 +49,7 @@ bearbell/
     routes/          TanStack Router route tree
     app/             providers, service worker registration, theme
   shared/
-    contracts/       zod contracts for AI features (quick-log, food-checkin, swap, missed-day, recap)
+    contracts/       zod contracts and prompts for AI features (quick-log, missed-day, recap) in shared/ai/features/
   db/
     schema/          Drizzle tables, one file per area
     seed/            exercise library seed (JSON)
@@ -193,6 +193,11 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 - `src/domain/quick-log.ts` matches names to exercises that exist (workout first, then the library; swaps only within the slot's pool), never creates one, and turns the actions into lines the person can read, drop or fix by tapping one of up to three suggested names. `applyToWorkout` applies the confirmed lines in a fixed order: swaps, new exercises, sets, machine settings.
 - Only after **Apply** does the phone change the draft (sets are ticked with `source` `voice` or `text`, which now survives to the saved rows) or fold a food line into that day's check-in (`mergeFood`: the day's rating only gets worse, tags are added, notes are appended).
 - Voice is Chrome's `SpeechRecognition` on the phone; the text then takes the typed path. The mic is hidden where the browser has none.
+
+**Missed-day helper and smart swap**
+
+- `src/domain/missed-day.ts`: when a planned workout was missed this week, the one left alone the longest (never done counts as longest; a missed one wins a tie over today's) is suggested; nothing is shown when today's own workout is the best choice, nothing was missed or you already trained today. The `missed_day` feature only words the line (one sentence, must name the workout, 8 s timeout); the phone shows its own sentence first and when the model fails. The AI sentence is cached on the phone per day and pick (`meta`).
+- `src/domain/swap.ts`: the swap sheet ranks the slot's pool by days since each exercise was last done (longest first, never-logged last, usual picks win ties) and shows the reason. No model call.
 
 ## 6a. XP and levels (decided)
 

@@ -5,7 +5,6 @@ import type { AiFeature } from './guard.ts';
 
 export const AI_MODELS: Record<AiFeature, string> = {
   quick_log: 'google/gemini-2.5-flash',
-  swap: 'google/gemini-2.5-flash',
   missed_day: 'google/gemini-2.5-flash',
   recap: 'google/gemini-2.5-flash',
 };

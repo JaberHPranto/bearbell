@@ -37,6 +37,8 @@ export type WeekView = {
   plan: WeekPlan;
   /** Days since each muscle group was last trained (from the phone's last 12 weeks). */
   recency: Recency[];
+  /** The latest finished session of each routine, on any week (the phone's last 12 weeks). */
+  lastDone: Map<string, IsoDate>;
 };
 
 /**
@@ -96,6 +98,7 @@ export function useWeek(): WeekView | undefined {
         goal: active.daysPerWeek,
       }),
       recency: muscleRecency(data.trained, today),
+      lastDone: lastDoneByRoutine(data.sessions),
     };
   }, [active, data, today]);
 }
@@ -122,4 +125,17 @@ export async function unskipRoutine(store: UserStore, routineId: string, week: I
       rows.map((a) => a.id),
     ),
   ]);
+}
+
+function lastDoneByRoutine(
+  sessions: readonly { routineId: string | null; trainingDate: string }[],
+): Map<string, IsoDate> {
+  const latest = new Map<string, IsoDate>();
+  for (const s of sessions) {
+    if (!s.routineId) continue;
+    const date = s.trainingDate as IsoDate;
+    const known = latest.get(s.routineId);
+    if (!known || date > known) latest.set(s.routineId, date);
+  }
+  return latest;
 }

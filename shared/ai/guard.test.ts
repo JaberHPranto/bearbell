@@ -63,7 +63,7 @@ describe('access', () => {
   it('treats a feature missing from the switches as on', () => {
     expect(featureEnabled(null, 'recap')).toBe(true);
     expect(featureEnabled({ recap: false }, 'recap')).toBe(false);
-    expect(featureEnabled({ recap: false }, 'swap')).toBe(true);
+    expect(featureEnabled({ recap: false }, 'missed_day')).toBe(true);
   });
 });
 

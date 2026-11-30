@@ -1,6 +1,9 @@
 import { newId } from '@/data/ids';
 import { useStore } from '@/data/store-context';
-import { setShapeFor, useSlotPool } from '@/data/workouts';
+import { useTrainingToday } from '@/data/week';
+import { setShapeFor, usePrevious, useSlotPool } from '@/data/workouts';
+import { rankSwapOptions } from '@/domain/swap';
+import type { IsoDate } from '@/domain/time';
 import { type DraftExercise, swapExercise } from '@/domain/workout';
 import { cn } from '@/ui/cn';
 import { Sheet } from '@/ui/sheet';
@@ -28,6 +31,20 @@ export function SwapSheet({ exercise, name, names, inWorkout, open, onOpenChange
       names.has(p.exerciseId),
   );
 
+  const previous = usePrevious(
+    options.map((o) => o.exerciseId),
+    sessionId,
+  );
+  const today = useTrainingToday();
+  // Wait for the history so the list doesn't reshuffle under a finger.
+  const ranked = previous
+    ? rankSwapOptions(
+        options,
+        new Map([...previous].map(([id, p]) => [id, p.trainingDate as IsoDate])),
+        today,
+      )
+    : null;
+
   async function pick(toExerciseId: string) {
     const shape = await setShapeFor(store, toExerciseId, sessionId);
     update((d) => swapExercise(d, exercise.id, toExerciseId, shape, newId));
@@ -39,15 +56,15 @@ export function SwapSheet({ exercise, name, names, inWorkout, open, onOpenChange
       open={open}
       onOpenChange={onOpenChange}
       title={`Swap ${name}`}
-      description="From this slot's pool. Once you finish, what you picked becomes the usual one."
+      description="From this slot's pool, the one you've left alone longest first. Once you finish, what you picked becomes the usual one."
     >
-      {pool === undefined ? null : options.length === 0 ? (
+      {pool === undefined || ranked === null ? null : options.length === 0 ? (
         <p className="text-sm font-bold text-muted">
           Nothing else in this slot's pool. Add more in Plan, or use Add exercise.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {options.map((p) => (
+          {ranked.map(({ option: p, reason }) => (
             <li key={p.id}>
               <button
                 type="button"
@@ -56,9 +73,9 @@ export function SwapSheet({ exercise, name, names, inWorkout, open, onOpenChange
                   'flex min-h-14 w-full items-center justify-between gap-2 rounded-tile border border-line bg-bg px-4 text-left active:bg-sub',
                 )}
               >
-                <span className="font-extrabold">{names.get(p.exerciseId)}</span>
-                <span className="text-xs font-extrabold tracking-wide text-muted uppercase">
-                  {p.isUsual ? 'Usual' : 'Other'}
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-extrabold">{names.get(p.exerciseId)}</span>
+                  <span className="text-[13px] font-bold text-muted">{reason}</span>
                 </span>
               </button>
             </li>

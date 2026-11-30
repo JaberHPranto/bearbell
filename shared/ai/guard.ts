@@ -2,12 +2,11 @@
 // Imported by the `ai` Edge Function and by the phone (to explain why a feature is unavailable).
 
 /** Every AI feature. The phone sends one of these names; the server decides model and prompt. */
-export const AI_FEATURES = ['quick_log', 'swap', 'missed_day', 'recap'] as const;
+export const AI_FEATURES = ['quick_log', 'missed_day', 'recap'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_FEATURE_LABELS: Record<AiFeature, string> = {
   quick_log: 'Quick log',
-  swap: 'Smart swap',
   missed_day: 'Missed-day helper',
   recap: 'Weekly recap',
 };

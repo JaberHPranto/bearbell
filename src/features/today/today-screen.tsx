@@ -1,6 +1,7 @@
 import { Fire02Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
+import { useMissedDay } from '@/data/missed-day';
 import { usePrograms } from '@/data/programs';
 import { type RoutineSummary, useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
@@ -47,6 +48,8 @@ export function TodayScreen() {
       ) : programs && !programs.active ? (
         <NoProgram />
       ) : null}
+
+      {week && !draft && <MissedDayCard week={week} busy={busy} onStart={begin} />}
 
       {week && !draft && (week.plan.today.trainedToday || !week.plan.today.planned) && (
         <Card className="flex flex-col gap-3">
@@ -176,6 +179,21 @@ function Hero({
           Start {planned.routine.name}
         </Button>
       )}
+    </Card>
+  );
+}
+
+/** One line when a missed workout would be a better choice than today's. The choice stays yours. */
+function MissedDayCard({ week, busy, onStart }: { week: WeekView } & StartProps) {
+  const suggestion = useMissedDay(week);
+  if (!suggestion) return null;
+  const { pick, line } = suggestion;
+  return (
+    <Card className="flex flex-col gap-2 p-3">
+      <p className="px-1 text-sm font-extrabold">{line}</p>
+      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onStart(pick.routineId)}>
+        Do {pick.name}
+      </Button>
     </Card>
   );
 }

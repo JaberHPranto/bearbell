@@ -71,7 +71,10 @@ read the goal from there, not from the program.
 
 ### Smart swap
 
-Swap lists the slot's pool as is. Suggesting the best alternative (machine taken, injury) is M6.
+Swap ranks the slot's pool by how long ago each exercise was last done (longest first; never-logged
+exercises last; the slot's usual picks win ties) and says why. It cannot know a machine is taken
+or that something hurts, so it only orders the list: you pick. It is rules only, with no model
+call and no AI switch. "Last done" only sees the phone's last 12 weeks.
 
 ### One daily, food or weight row per date across two phones
 
@@ -136,6 +139,12 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - The monthly budget and the "this month" window follow Dhaka's calendar. Cost comes from
   OpenRouter's own `usage.cost`; if a provider omits it the call is logged at $0, so the key's
   credit limit matters.
+- Missed-day helper: "missed" is the planner's own meaning (planned for an earlier day this week,
+  not done, not skipped), so nothing shows on Monday or after a skip. The suggestion is the missed
+  workout left alone longest; if today's workout has waited longer, nothing is suggested. The sentence
+  is asked from the model once a day per suggestion and kept on the phone; if it doesn't name the
+  workout it is dropped for the plain sentence. A workout never done on the phone counts as waiting
+  longest, because history older than 12 weeks is gone.
 - The 30-second repeat memory and the rate limits are per function instance and per logged call,
   so they are a guard against loops and double taps, not a precise quota.
 - Quick log: a set line logs into the first untouched set of that kind (or adds one) and ticks it; a food line changes that day's check-in only by making the rating worse and adding tags and notes, so a single meal can't erase an earlier junk answer but can't mark a day clean either. "Yesterday" is recognised by the model, not by a date parser.

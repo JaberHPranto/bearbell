@@ -211,7 +211,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 **Phase 1**
 
 1. **Quick log by voice or text:** sets, machine setup changes ("seat 7 today"), swaps ("Smith incline instead"), add-ons ("add shrugs") and food check-ins ("had biryani and a coke"). Voice is converted to text on the phone by Chrome, then parsed like typed text.
-2. **Smart swap:** alternatives from the slot's pool first, ranked by recent use and time since last done.
+2. **Smart swap:** alternatives from the slot's pool first, ranked by recent use and time since last done. _Built as plain rules with no model call (it is a lookup, free and instant); it has no AI switch._
 3. **Missed-day helper:** one line on Today suggesting which workout to do when a day was missed (e.g. "Legs was 8 days ago, I'd do Legs today"). The choice stays with Pranto.
 4. **Weekly recap:** Saturday morning; workouts, PRs, daily log and food, plus one tip. Generated once and cached.
 
