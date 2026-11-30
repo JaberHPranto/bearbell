@@ -1,0 +1,62 @@
+# Known concerns and open decisions
+
+Things that work today but have a known gap, plus defaults chosen without a firm decision.
+Review before the milestone named next to each; delete an entry once it's resolved.
+
+## Limitations
+
+### Rest alarm while the phone is locked (revisit: M7, or sooner if it bites)
+
+The rest timer is wall-clock based (`restEndsAt` in the draft), so the countdown is always
+right. The **alert** isn't guaranteed: when the screen is locked or Chrome is in the background,
+Android throttles page timers, so the chime and vibration can come late or not at all.
+`RestAlarm` still rings up to 60 s late; after that it clears the timer silently.
+
+- Mitigation now: the screen wake lock keeps the screen on during a workout.
+- Proper fix: a notification scheduled for `restEndsAt` (Notification API from the service
+  worker, or push from an Edge Function). Needs notification permission.
+
+### Wake lock can be refused (revisit: on-device test)
+
+Battery saver or the browser can deny `navigator.wakeLock`. The workout still works and the
+screen may just dim. There is no on-screen hint when it's refused.
+
+### Sound needs a tap first
+
+Android only plays sound after a user gesture, so audio is unlocked by the tap that starts a
+rest. Vibration doesn't need this.
+
+### "Previous" only sees the phone's 12-week window (revisit: M3)
+
+Previous sets and the starting set count come from sessions on the phone. An exercise last done
+more than 12 weeks ago shows "First time". M3 adds fetching older history on demand.
+
+### shadcn components were written by hand
+
+The shadcn registry is blocked from the build sandbox, so the button, sheet, field, chips and
+card were written by hand in shadcn's layout (`cva` + `cn`) on Base UI. Components added later
+with `pnpm dlx shadcn add` should be checked for matching tokens.
+
+### Main bundle is about 600 KB
+
+No performance budget was set. Route-level code splitting is available if load time on the S24
+becomes noticeable.
+
+## Defaults chosen without a firm decision
+
+| Default                                                                                        | Where                                  | Alternative                            |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------- |
+| New slot range is 2–3 exercises                                                                | `src/data/routines.ts` `addSlot`       | Ask for a range when the slot is added |
+| Exercises added to a pool count as "usual" until the slot's minimum is covered                 | `addToPool`                            | Never usual by default                 |
+| Rest timer is manual; it never starts on its own when a set is ticked                          | `RestBar`                              | Auto-start on tick, as a setting       |
+| Warm-up sets are left out of volume                                                            | `summarise` in `src/domain/workout.ts` | Count everything                       |
+| A blank set ticks with last time's numbers (or the set above)                                  | `toggleSetDone`                        | Require typed numbers                  |
+| Unticked sets are dropped on finish, even if they have numbers                                 | `finishedRows`                         | Ask, or save them as done              |
+| Discarded workouts aren't stored (the `discarded` session status is unused)                    | `workout-store.tsx` `discard`          | Keep them for stats                    |
+| Pool items can't be reordered in the editor (order only matters for topping up to the minimum) | routine editor                         | Add up/down like slots                 |
+
+## Not yet verified on a real device
+
+- [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome
+- [ ] Offline workout at the gym, then sync when back online
+- [ ] Installed PWA: update prompt and reopening mid-workout after Chrome is killed

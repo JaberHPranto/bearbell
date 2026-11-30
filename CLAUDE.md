@@ -1,6 +1,6 @@
 # Working on Bearbell
 
-Read `docs/architecture.md` before changing structure, and `docs/ROADMAP.md` for the current milestone. Work one milestone at a time; tick the roadmap when an item is done.
+Read `docs/architecture.md` before changing structure, and `docs/ROADMAP.md` for the current milestone. Work one milestone at a time; tick the roadmap when an item is done. Record known gaps and unconfirmed defaults in `docs/concerns.md`, and remove them once resolved.
 
 ## Rules
 
