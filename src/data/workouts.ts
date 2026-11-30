@@ -18,6 +18,7 @@ import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { saveOp } from './sync/local-writes';
 import type { RowOf } from './sync/tables';
+import { type WorkoutXp, workoutXp } from './xp';
 
 // ── The draft on disk ────────────────────────────────────────────────────────────────────
 
@@ -89,6 +90,8 @@ export type FinishResult =
   | {
       outcome: 'saved' /** Records beaten by this workout (baselines left out). */;
       prs: NewRecord[];
+      /** XP the workout earned, whether it reached the week's goal, and the level before and after. */
+      xp: Pick<WorkoutXp, 'gained' | 'goalWeek' | 'level'>;
     };
 
 export async function finishWorkout(
@@ -99,20 +102,19 @@ export async function finishWorkout(
   const rows = finishedRows(draft, endedAt, trainingDate(new Date(draft.startedAt)));
   if (!rows) return { outcome: 'empty' };
   const usual = await usualMoves(store.db, rows.exercises);
-  const records = await newRecords(store.db, rows);
+  const records = (await newRecords(store.db, rows)).map((r) => ({ id: newId(), ...r }));
+  const xp = await workoutXp(
+    store.db,
+    rows.session,
+    records.filter((r) => !r.isBaseline).map((r) => r.id),
+  );
   await store.commit([
     saveOp('sessions', [rows.session]),
     saveOp('sessionExercises', rows.exercises),
     saveOp('sets', rows.sets),
     ...(usual.length ? [saveOp('slotPoolItems', usual)] : []),
-    ...(records.length
-      ? [
-          saveOp(
-            'personalRecords',
-            records.map((r) => ({ id: newId(), ...r })),
-          ),
-        ]
-      : []),
+    ...(records.length ? [saveOp('personalRecords', records)] : []),
+    ...xp.ops,
   ]);
   const rowIds = [
     rows.session.id,
@@ -128,7 +130,11 @@ export async function finishWorkout(
     });
     await db.draft.delete('active');
   });
-  return { outcome: 'saved', prs: celebrated(records) };
+  return {
+    outcome: 'saved',
+    prs: celebrated(records),
+    xp: { gained: xp.gained, goalWeek: xp.goalWeek, level: xp.level },
+  };
 }
 
 /** Records this workout sets, judged against every record on the phone. */

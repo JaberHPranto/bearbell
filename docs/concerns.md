@@ -93,6 +93,22 @@ shown from the local copy; one from another phone through a 5-minute signed link
 happens offline the file stays in Storage until the next delete attempt (best effort, no retry).
 Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and kind).
 
+### XP and streaks
+
+- **Section 6a arithmetic:** the doc says level 20 takes "about 7 weeks" at 725 XP a week, but
+  250 × (n + 1) per level adds up to 52,250 XP to reach level 20, which is about 72 weeks. The
+  formula is built as written; the 7 weeks looks like a typo for 72 (or the formula is meant to
+  be gentler). Not changed until confirmed.
+- XP started with M5.1, so workouts and clean days logged before it earn nothing retroactively.
+  Fine for a fresh start; a backfill would be needed only if real history existed.
+- Deleting a workout takes back its XP and records (and the goal bonus if the week drops below
+  the goal), and changing a food answer from clean to anything else takes back the 10 XP. "XP
+  never goes down" holds for time passing, not for undoing the thing that earned it.
+- The goal bonus pays on the workout that reaches the week's goal, using the goal recorded for
+  that week. Editing the goal later does not repay or take back a week already paid.
+- A goal week is judged on the workouts on this phone (last 12 weeks), which is always enough
+  because the bonus is written the moment the goal is reached.
+
 ## Not yet verified on a real device
 
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome

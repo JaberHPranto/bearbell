@@ -1,15 +1,18 @@
+import { Fire02Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { usePrograms } from '@/data/programs';
 import { type RoutineSummary, useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import { skipRoutine, unskipRoutine, useWeek, type WeekView } from '@/data/week';
+import { useXp } from '@/data/xp';
 import { rangeLabel, weekdayShort } from '@/domain/routines';
 import type { Option } from '@/domain/week';
 import { summarise } from '@/domain/workout';
 import { Button, buttonVariants } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
 import { Kuma, type KumaPose } from '@/ui/kuma';
 import { Wordmark } from '@/ui/wordmark';
 import { DailyCheckIn } from '../checkin/daily-check-in';
@@ -17,6 +20,7 @@ import { FoodCard } from '../checkin/food-card';
 import { MUSCLE_LABEL } from '../exercises/labels';
 import { useStartWorkout } from '../workout/use-start-routine';
 import { useWorkout } from '../workout/workout-store';
+import { streakText } from './streak-text';
 import { WeekStrip } from './week-strip';
 
 /** Today: where the week stands and the one-tap way into a workout. */
@@ -164,6 +168,7 @@ function Hero({
 
 function WeekCard({ week }: { week: WeekView }) {
   const { plan } = week;
+  const xp = useXp();
   const pct = Math.min(100, Math.round((plan.trainedDays / Math.max(1, plan.goal)) * 100));
   return (
     <Card className="flex flex-col gap-3">
@@ -187,6 +192,12 @@ function WeekCard({ week }: { week: WeekView }) {
           style={{ width: `${pct}%` }}
         />
       </div>
+      {xp && (
+        <p className="flex items-center gap-1.5 text-[13px] font-bold text-muted">
+          <Icon icon={Fire02Icon} size={16} />
+          {streakText(xp.streak)}
+        </p>
+      )}
     </Card>
   );
 }

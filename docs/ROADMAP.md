@@ -62,7 +62,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## M5 · Habits and Kuma
 
-- [ ] Streaks (per-week program goal), XP ledger and levels
+- [x] Goal-week streaks (judged against the goal recorded for each week), XP ledger and levels; level card on Profile, streak on Today, XP and level-up on the finished screen (M5.1)
 - [ ] Medals (25) and Kuma badges (12)
 - [ ] Kuma moods, stickers, celebrations
 - [ ] Web Push reminders via `pg_cron` + Edge Function

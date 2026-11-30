@@ -8,6 +8,7 @@ import { useStore } from './store-context';
 import { removeOp, saveOp } from './sync/local-writes';
 import type { RowOf } from './sync/tables';
 import type { WorkoutPlan } from './workouts';
+import { deletedWorkoutXp } from './xp';
 
 export type SessionRow = RowOf<'sessions'>;
 export type SessionEntry = {
@@ -195,18 +196,25 @@ export async function saveAsRoutine(
   return routineId;
 }
 
-/** Soft-deletes a workout with its exercises and sets. */
+/**
+ * Soft-deletes a workout with its exercises and sets, and takes back what it earned: the
+ * records its sets set and the XP that came with them.
+ */
 export async function deleteSession(store: UserStore, detail: SessionDetail): Promise<void> {
+  const setIds = detail.entries.flatMap((e) => e.sets.map((s) => s.id));
+  const records = (await store.db.personalRecords.where('setId').anyOf(setIds).toArray()).filter(
+    (r) => r.deletedAt === null,
+  );
+  const recordIds = records.map((r) => r.id);
   await store.commit([
-    removeOp(
-      'sets',
-      detail.entries.flatMap((e) => e.sets.map((s) => s.id)),
-    ),
+    removeOp('personalRecords', recordIds),
+    removeOp('sets', setIds),
     removeOp(
       'sessionExercises',
       detail.entries.map((e) => e.id),
     ),
     removeOp('sessions', [detail.session.id]),
+    ...(await deletedWorkoutXp(store.db, detail.session, recordIds)),
   ]);
 }
 

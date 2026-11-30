@@ -96,7 +96,7 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 - `personal_records`: exercise_id, set_id, kind (heaviest, e1rm, most_reps_at_weight), value, weight_kg, reps, achieved_at, is_baseline. Append-only: a row each time a best is set, the current best is the highest live value (one reps record per weight). Detected on Finish by `domain/records` against all records on the phone, written in the same batch as the session. The first record for an exercise (or weight) is a baseline: stored, never celebrated. Deleting a workout deletes the records its sets earned
 - `awards`: kind (medal, badge), code, tier?, earned_at
-- `xp_events`: source (workout, pr, goal_week, medal, badge, clean_day), ref_id, amount, at
+- `xp_events`: source (workout, pr, goal_week, medal, badge, clean_day), ref_id (text: session id, record id, a Monday, a date or an award code), amount, at. One live row per source and ref, so a retried save can't pay twice. Written in the same batch as what earns it (finishing a workout, saving a food answer) and soft-deleted with it (deleting a workout, changing the answer). The streak is read from the `goal_week` rows, so it needs no history of sessions
 
 **Daily, food, body**
 

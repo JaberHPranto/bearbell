@@ -9,3 +9,4 @@ export * from './routines';
 export * from './sessions';
 export * from './settings';
 export * from './week';
+export * from './xp';

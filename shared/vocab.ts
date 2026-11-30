@@ -75,3 +75,6 @@ export type MeasurementKind = (typeof MEASUREMENT_KINDS)[number];
 
 export const PHOTO_POSES = ['front', 'side', 'back'] as const;
 export type PhotoPose = (typeof PHOTO_POSES)[number];
+
+export const XP_SOURCES = ['workout', 'pr', 'goal_week', 'medal', 'badge', 'clean_day'] as const;
+export type XpSource = (typeof XP_SOURCES)[number];

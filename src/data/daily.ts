@@ -2,11 +2,13 @@ import { DEFAULT_SLIP_TAGS, DEFAULT_WIN_TAGS } from '@db/schema';
 import type { FoodRating, ProteinAnswer } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import type { FoodEntry } from '@/domain/food';
+import { countsAsClean, type FoodEntry } from '@/domain/food';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
+import { removeOp, saveOp } from './sync/local-writes';
 import type { RowOf } from './sync/tables';
+import { cleanDayXp } from './xp';
 
 export type DailyLog = RowOf<'dailyLogs'>;
 export type FoodLog = RowOf<'foodLogs'>;
@@ -106,19 +108,30 @@ export type FoodPatch = Partial<{
 /** Edits the day's food check-in in place; the first save needs a rating. */
 export async function saveFoodLog(store: UserStore, date: string, patch: FoodPatch): Promise<void> {
   const existing = liveByDate(await store.db.foodLogs.where('date').equals(date).toArray());
-  if (existing) {
-    await store.save('foodLogs', [{ ...existing, ...patch }]);
-    return;
-  }
-  if (!patch.rating) return;
-  await store.save('foodLogs', [
-    { id: newId(), date, rating: patch.rating, protein: null, tags: [], note: null, ...patch },
+  if (!existing && !patch.rating) return;
+  const row = existing
+    ? { ...existing, ...patch }
+    : {
+        id: newId(),
+        date,
+        rating: patch.rating as FoodRating,
+        protein: null,
+        tags: [],
+        note: null,
+        ...patch,
+      };
+  await store.commit([
+    saveOp('foodLogs', [row]),
+    ...(await cleanDayXp(store.db, date, countsAsClean(row.rating), new Date().toISOString())),
   ]);
 }
 
-/** Takes a day's answer back (the day can be answered again later). */
+/** Takes a day's answer back (the day can be answered again later), with the XP it paid. */
 export async function clearFoodLog(store: UserStore, log: FoodLog): Promise<void> {
-  await store.remove('foodLogs', [log.id]);
+  await store.commit([
+    removeOp('foodLogs', [log.id]),
+    ...(await cleanDayXp(store.db, log.date, false, new Date().toISOString())),
+  ]);
 }
 
 /**

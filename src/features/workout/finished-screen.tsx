@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { useSyncStatus } from '@/data/store-context';
 import { clock, formatKg } from '@/domain/workout';
+import { XP } from '@/domain/xp';
 import { Button } from '@/ui/button';
 import { Kuma } from '@/ui/kuma';
 import { DailyCheckIn } from '../checkin/daily-check-in';
@@ -10,7 +11,7 @@ import { recordText } from '../progress/records-text';
 import type { FinishedInfo } from './workout-store';
 import { useWorkout } from './workout-store';
 
-/** Shown once, right after saving. XP and medals join this screen in M5. */
+/** Shown once, right after saving: the numbers, XP and level, records and the check-in. */
 export function FinishedScreen({ info }: { info: FinishedInfo }) {
   const navigate = useNavigate();
   const dismiss = useWorkout((s) => s.dismissFinished);
@@ -19,6 +20,9 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
   const exercises = useExerciseList();
   const names = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e.name])), [exercises]);
   const hasPr = info.prs.length > 0;
+  const { xp } = info;
+  const leveledUp = xp.level.to.level > xp.level.from.level;
+  const pose = leveledUp ? 'flexing' : hasPr ? 'new-pr' : 'celebrating';
 
   const stats = [
     ['Time', clock(info.durationSec)],
@@ -29,15 +33,29 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-center gap-4 px-5 pt-10 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] text-center">
       <Kuma
-        pose={hasPr ? 'new-pr' : 'celebrating'}
+        pose={pose}
         size={220}
         priority
-        alt={hasPr ? 'Kuma celebrating a new record' : 'Kuma celebrating'}
+        alt={
+          leveledUp ? 'Kuma flexing' : hasPr ? 'Kuma celebrating a new record' : 'Kuma celebrating'
+        }
       />
       <div>
         <h1 className="font-display text-[28px] font-bold">Workout saved</h1>
         <p className="font-bold text-muted">{info.title}</p>
       </div>
+      <section
+        aria-label="XP earned"
+        className="flex w-full flex-col gap-1 rounded-card border border-honey bg-honey-soft px-4 py-3"
+      >
+        <p className="font-display text-2xl font-bold tabular-nums">+{xp.gained} XP</p>
+        {leveledUp && (
+          <p className="font-display text-lg font-semibold">Level {xp.level.to.level}!</p>
+        )}
+        {xp.goalWeek && (
+          <p className="text-sm font-extrabold">Weekly goal hit: +{XP.goalWeek} XP bonus</p>
+        )}
+      </section>
       <dl className="grid w-full grid-cols-3 gap-2">
         {stats.map(([term, value]) => (
           <div

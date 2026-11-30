@@ -4,6 +4,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import { newId } from '@/data/ids';
 import type { UserStore } from '@/data/store';
 import { useStore } from '@/data/store-context';
+import type { FinishResult } from '@/data/workouts';
 import {
   clearFinishedIfSynced,
   finishWorkout,
@@ -23,6 +24,7 @@ export type FinishedInfo = {
   /** The Dhaka day the workout started on (where its check-in is saved). */
   trainingDate: string;
   prs: NewRecord[];
+  xp: Extract<FinishResult, { outcome: 'saved' }>['xp'];
 };
 
 type WorkoutState = {
@@ -96,6 +98,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
             durationSec: Math.round((endedAt.getTime() - Date.parse(draft.startedAt)) / 1000),
             trainingDate: trainingDate(new Date(draft.startedAt)),
             prs: result.prs,
+            xp: result.xp,
           },
         });
       }
