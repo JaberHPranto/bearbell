@@ -6,6 +6,8 @@ A personal strength-training logger with Kuma the bear. Local-first PWA for one 
 - **Architecture:** [docs/architecture.md](docs/architecture.md)
 - **Progress:** [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Known concerns:** [docs/concerns.md](docs/concerns.md)
+- **Setup guide:** [docs/setup.md](docs/setup.md)
+- **Manual testing guide:** [docs/testing.md](docs/testing.md)
 
 ## Stack
 
