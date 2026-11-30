@@ -18,8 +18,11 @@ import { Route as AppTabsPlanRouteImport } from './routes/_app/_tabs/plan'
 import { Route as AppTabsProfileRouteImport } from './routes/_app/_tabs/profile'
 import { Route as AppTabsProgressRouteImport } from './routes/_app/_tabs/progress'
 import { Route as AppRoutinesRoutineIdRouteImport } from './routes/_app/routines.$routineId'
+import { Route as AppSessionsSessionIdRouteImport } from './routes/_app/sessions.$sessionId'
 import { Route as AppTabsPlanIndexRouteImport } from './routes/_app/_tabs/plan/index'
 import { Route as AppTabsPlanExercisesRouteImport } from './routes/_app/_tabs/plan/exercises'
+import { Route as AppTabsProgressIndexRouteImport } from './routes/_app/_tabs/progress/index'
+import { Route as AppTabsProgressHistoryRouteImport } from './routes/_app/_tabs/progress/history'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -64,6 +67,11 @@ const AppRoutinesRoutineIdRoute = AppRoutinesRoutineIdRouteImport.update({
   path: '/routines/$routineId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSessionsSessionIdRoute = AppSessionsSessionIdRouteImport.update({
+  id: '/sessions/$sessionId',
+  path: '/sessions/$sessionId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTabsPlanIndexRoute = AppTabsPlanIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -74,6 +82,16 @@ const AppTabsPlanExercisesRoute = AppTabsPlanExercisesRouteImport.update({
   path: '/exercises',
   getParentRoute: () => AppTabsPlanRoute,
 } as any)
+const AppTabsProgressIndexRoute = AppTabsProgressIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppTabsProgressRoute,
+} as any)
+const AppTabsProgressHistoryRoute = AppTabsProgressHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AppTabsProgressRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppTabsIndexRoute
@@ -81,20 +99,25 @@ export interface FileRoutesByFullPath {
   '/workout': typeof AppWorkoutRoute
   '/plan': typeof AppTabsPlanRouteWithChildren
   '/profile': typeof AppTabsProfileRoute
-  '/progress': typeof AppTabsProgressRoute
+  '/progress': typeof AppTabsProgressRouteWithChildren
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/progress/history': typeof AppTabsProgressHistoryRoute
   '/plan/': typeof AppTabsPlanIndexRoute
+  '/progress/': typeof AppTabsProgressIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppTabsIndexRoute
   '/sign-in': typeof SignInRoute
   '/workout': typeof AppWorkoutRoute
   '/profile': typeof AppTabsProfileRoute
-  '/progress': typeof AppTabsProgressRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/progress/history': typeof AppTabsProgressHistoryRoute
   '/plan': typeof AppTabsPlanIndexRoute
+  '/progress': typeof AppTabsProgressIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,11 +127,14 @@ export interface FileRoutesById {
   '/_app/workout': typeof AppWorkoutRoute
   '/_app/_tabs/plan': typeof AppTabsPlanRouteWithChildren
   '/_app/_tabs/profile': typeof AppTabsProfileRoute
-  '/_app/_tabs/progress': typeof AppTabsProgressRoute
+  '/_app/_tabs/progress': typeof AppTabsProgressRouteWithChildren
   '/_app/routines/$routineId': typeof AppRoutinesRoutineIdRoute
+  '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/_app/_tabs/': typeof AppTabsIndexRoute
   '/_app/_tabs/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/_app/_tabs/progress/history': typeof AppTabsProgressHistoryRoute
   '/_app/_tabs/plan/': typeof AppTabsPlanIndexRoute
+  '/_app/_tabs/progress/': typeof AppTabsProgressIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -120,18 +146,23 @@ export interface FileRouteTypes {
     | '/profile'
     | '/progress'
     | '/routines/$routineId'
+    | '/sessions/$sessionId'
     | '/plan/exercises'
+    | '/progress/history'
     | '/plan/'
+    | '/progress/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/sign-in'
     | '/workout'
     | '/profile'
-    | '/progress'
     | '/routines/$routineId'
+    | '/sessions/$sessionId'
     | '/plan/exercises'
+    | '/progress/history'
     | '/plan'
+    | '/progress'
   id:
     | '__root__'
     | '/_app'
@@ -142,9 +173,12 @@ export interface FileRouteTypes {
     | '/_app/_tabs/profile'
     | '/_app/_tabs/progress'
     | '/_app/routines/$routineId'
+    | '/_app/sessions/$sessionId'
     | '/_app/_tabs/'
     | '/_app/_tabs/plan/exercises'
+    | '/_app/_tabs/progress/history'
     | '/_app/_tabs/plan/'
+    | '/_app/_tabs/progress/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -217,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRoutinesRoutineIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sessions/$sessionId': {
+      id: '/_app/sessions/$sessionId'
+      path: '/sessions/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof AppSessionsSessionIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/_tabs/plan/': {
       id: '/_app/_tabs/plan/'
       path: '/'
@@ -230,6 +271,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/plan/exercises'
       preLoaderRoute: typeof AppTabsPlanExercisesRouteImport
       parentRoute: typeof AppTabsPlanRoute
+    }
+    '/_app/_tabs/progress/': {
+      id: '/_app/_tabs/progress/'
+      path: '/'
+      fullPath: '/progress/'
+      preLoaderRoute: typeof AppTabsProgressIndexRouteImport
+      parentRoute: typeof AppTabsProgressRoute
+    }
+    '/_app/_tabs/progress/history': {
+      id: '/_app/_tabs/progress/history'
+      path: '/history'
+      fullPath: '/progress/history'
+      preLoaderRoute: typeof AppTabsProgressHistoryRouteImport
+      parentRoute: typeof AppTabsProgressRoute
     }
   }
 }
@@ -248,17 +303,31 @@ const AppTabsPlanRouteWithChildren = AppTabsPlanRoute._addFileChildren(
   AppTabsPlanRouteChildren,
 )
 
+interface AppTabsProgressRouteChildren {
+  AppTabsProgressHistoryRoute: typeof AppTabsProgressHistoryRoute
+  AppTabsProgressIndexRoute: typeof AppTabsProgressIndexRoute
+}
+
+const AppTabsProgressRouteChildren: AppTabsProgressRouteChildren = {
+  AppTabsProgressHistoryRoute: AppTabsProgressHistoryRoute,
+  AppTabsProgressIndexRoute: AppTabsProgressIndexRoute,
+}
+
+const AppTabsProgressRouteWithChildren = AppTabsProgressRoute._addFileChildren(
+  AppTabsProgressRouteChildren,
+)
+
 interface AppTabsRouteChildren {
   AppTabsPlanRoute: typeof AppTabsPlanRouteWithChildren
   AppTabsProfileRoute: typeof AppTabsProfileRoute
-  AppTabsProgressRoute: typeof AppTabsProgressRoute
+  AppTabsProgressRoute: typeof AppTabsProgressRouteWithChildren
   AppTabsIndexRoute: typeof AppTabsIndexRoute
 }
 
 const AppTabsRouteChildren: AppTabsRouteChildren = {
   AppTabsPlanRoute: AppTabsPlanRouteWithChildren,
   AppTabsProfileRoute: AppTabsProfileRoute,
-  AppTabsProgressRoute: AppTabsProgressRoute,
+  AppTabsProgressRoute: AppTabsProgressRouteWithChildren,
   AppTabsIndexRoute: AppTabsIndexRoute,
 }
 
@@ -269,12 +338,14 @@ interface AppRouteChildren {
   AppTabsRoute: typeof AppTabsRouteWithChildren
   AppWorkoutRoute: typeof AppWorkoutRoute
   AppRoutinesRoutineIdRoute: typeof AppRoutinesRoutineIdRoute
+  AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppTabsRoute: AppTabsRouteWithChildren,
   AppWorkoutRoute: AppWorkoutRoute,
   AppRoutinesRoutineIdRoute: AppRoutinesRoutineIdRoute,
+  AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

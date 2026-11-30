@@ -50,7 +50,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## M3 · Progress
 
-- [ ] History, repeat session, save as routine
+- [x] History (last 12 weeks on the phone), repeat session, save as routine, delete workout
 - [ ] PR detection (domain `records` + tests), stored PRs
 - [ ] Strength charts, weekly volume, muscle split, heatmap
 
