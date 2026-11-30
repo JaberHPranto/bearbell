@@ -187,6 +187,13 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 - **Phone:** `src/data/ai.ts` `askAi(feature, input, outputSchema)` re-validates the answer; nothing is saved from it. Profile › AI holds the switches, the budget and this month's cost.
 - **Function secrets:** `OPENROUTER_API_KEY`, `ALLOWED_USER_ID` (your Supabase user id), optional `AI_ENABLED=false` (kill switch) and `SITE_URL`. Deploy with `pnpm functions:deploy`; `verify_jwt` stays on.
 
+**Quick log (the first feature)**
+
+- The model returns actions (`set`, `setup`, `swap`, `addon`, `food`) with names and numbers only (`shared/ai/features/quick-log.ts`; weight 0–500 kg, reps 1–100, up to 20 sets, at most 8 actions).
+- `src/domain/quick-log.ts` matches names to exercises that exist (workout first, then the library; swaps only within the slot's pool), never creates one, and turns the actions into lines the person can read, drop or fix by tapping one of up to three suggested names. `applyToWorkout` applies the confirmed lines in a fixed order: swaps, new exercises, sets, machine settings.
+- Only after **Apply** does the phone change the draft (sets are ticked with `source` `voice` or `text`, which now survives to the saved rows) or fold a food line into that day's check-in (`mergeFood`: the day's rating only gets worse, tags are added, notes are appended).
+- Voice is Chrome's `SpeechRecognition` on the phone; the text then takes the typed path. The mic is hidden where the browser has none.
+
 ## 6a. XP and levels (decided)
 
 | Event                     | XP                                                                  |

@@ -1,4 +1,6 @@
-import type { SetKind } from '@shared/vocab.ts';
+import type { SET_SOURCES, SetKind } from '@shared/vocab.ts';
+
+export type SetSource = (typeof SET_SOURCES)[number];
 
 /**
  * The workout in progress. It lives on the phone only (persisted on every change) and turns
@@ -11,6 +13,8 @@ export type DraftSet = {
   reps: number | null;
   /** When the set was ticked; null while it's still to do. */
   doneAt: string | null;
+  /** How the set got logged; a draft saved before quick log has none, which means manual. */
+  source?: SetSource;
 };
 
 /** One machine setting, e.g. "Seat" → "4". */
@@ -326,7 +330,10 @@ export function toggleSetDone(
   if (!exercise || !set) return { ok: true, draft };
 
   if (set.doneAt) {
-    return { ok: true, draft: patchSet(draft, exerciseId, setId, { doneAt: null }) };
+    return {
+      ok: true,
+      draft: patchSet(draft, exerciseId, setId, { doneAt: null, source: undefined }),
+    };
   }
   const hint = suggestion(exercise.sets, index, previous);
   const weightKg = set.weightKg ?? hint?.weightKg ?? null;
@@ -337,6 +344,18 @@ export function toggleSetDone(
     ok: true,
     draft: patchSet(draft, exerciseId, setId, { weightKg, reps, doneAt: now.toISOString() }),
   };
+}
+
+/** Fills a set in and ticks it in one step: how quick log records what was said or typed. */
+export function logSetDone(
+  draft: WorkoutDraft,
+  exerciseId: string,
+  setId: string,
+  values: { weightKg: number; reps: number },
+  source: SetSource,
+  now: Date,
+): WorkoutDraft {
+  return patchSet(draft, exerciseId, setId, { ...values, doneAt: now.toISOString(), source });
 }
 
 function patchSet(
@@ -450,7 +469,7 @@ export type FinishedRows = {
     weightKg: number;
     reps: number;
     completedAt: string;
-    source: 'manual';
+    source: SetSource;
   }[];
 };
 
@@ -499,7 +518,7 @@ export function finishedRows(
         weightKg: s.weightKg ?? 0,
         reps: s.reps ?? 0,
         completedAt: s.doneAt ?? ended,
-        source: 'manual' as const,
+        source: s.source ?? 'manual',
       })),
     ),
   };

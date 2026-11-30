@@ -70,7 +70,9 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 ## M6 · AI phase 1
 
 - [x] `ai` Edge Function with guardrails (auth, allow-list, rate limit, budget, contracts, usage log) (M6.1). No feature is wired in yet: each one adds its contract and prompt in `shared/ai/features.ts`
-- [ ] Quick log (voice/text), smart swap, missed-day helper, weekly recap
+- [x] Quick log (voice/text): sets, today's machine settings, swaps within the slot pool, add-ons, food check-in; confirm list before anything is saved (M6.2)
+- [ ] Smart swap, missed-day helper
+- [ ] Weekly recap
 - [x] Settings › AI: per-feature switches, monthly budget, cost this month, recent failures (Profile › AI)
 
 ## M7 · Polish

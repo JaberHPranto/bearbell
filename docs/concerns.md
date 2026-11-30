@@ -138,6 +138,10 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
   credit limit matters.
 - The 30-second repeat memory and the rate limits are per function instance and per logged call,
   so they are a guard against loops and double taps, not a precise quota.
+- Quick log: a set line logs into the first untouched set of that kind (or adds one) and ticks it; a food line changes that day's check-in only by making the rating worse and adding tags and notes, so a single meal can't erase an earlier junk answer but can't mark a day clean either. "Yesterday" is recognised by the model, not by a date parser.
+- Quick log can only name exercises already in the library; an unknown name is shown as "no exercise called…" and skipped.
+- Voice uses Chrome's own speech recognition, which needs a network connection and asks for the microphone once; the text is sent to the AI exactly like typed text (the audio never is).
+- The Voice Logger badge now has a way to progress, but still only counts the sets in the phone's 12-week window.
 - The ai function was only smoke-tested in Node with stubs (no Deno here, no real OpenRouter call).
 
 ### Awards
@@ -170,6 +174,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ## Not yet verified on a real device
 
+- [ ] Quick log by voice on the S24 (microphone prompt, a spoken set, the confirm list)
 - [ ] AI: one real call from the phone once the key is set (and the cost showing in Profile › AI)
 - [ ] Push reminders on the S24: permission prompt, a real notification, tap opens the app
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome

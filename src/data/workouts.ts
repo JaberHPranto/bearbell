@@ -1,4 +1,4 @@
-import { type Muscle, SET_KINDS } from '@shared/vocab.ts';
+import { type Muscle, SET_KINDS, SET_SOURCES } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
 import type { AwardStatus } from '@/domain/awards';
@@ -50,6 +50,8 @@ const draftSchema = z.object({
           weightKg: z.number().nullable(),
           reps: z.number().int().nullable(),
           doneAt: z.string().nullable(),
+          // Added with quick log; sets saved before were all typed by hand.
+          source: z.enum(SET_SOURCES).optional(),
         }),
       ),
     }),

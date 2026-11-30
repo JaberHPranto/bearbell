@@ -35,6 +35,7 @@ import { ExercisePickerSheet } from '../exercises/exercise-picker-sheet';
 import { MUSCLE_LABEL } from '../exercises/labels';
 import { primeAudio } from './alerts';
 import { ExerciseBlock } from './exercise-block';
+import { QuickLog } from './quick-log';
 import { useNow } from './use-now';
 import { useWakeLock } from './use-wake-lock';
 import { useWorkout } from './workout-store';
@@ -116,6 +117,8 @@ export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
         ))}
 
         <AddonChips draft={draft} names={names} inWorkout={inWorkout} />
+
+        <QuickLog draft={draft} />
 
         <Button variant="soft" onClick={() => setPicking(true)}>
           <Icon icon={Add01Icon} size={20} strokeWidth={2.4} />

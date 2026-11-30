@@ -36,7 +36,7 @@ export type FeatureSpec<I extends z.ZodType = z.ZodType, O extends z.ZodType = z
   /** Fixed instructions. Must never include user text. */
   system: string;
   /** The user message, built from validated input; free text goes through `fence`. */
-  user: (input: z.infer<I>) => string;
+  user(input: z.infer<I>): string;
 };
 
 export type Usage = { tokensIn: number; tokensOut: number; costUsd: number; latencyMs: number };
