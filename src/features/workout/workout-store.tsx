@@ -12,9 +12,15 @@ import {
   saveDraft,
   type WorkoutPlan,
 } from '@/data/workouts';
+import type { NewRecord } from '@/domain/records';
 import { newDraft, summarise, type WorkoutDraft, type WorkoutSummary } from '@/domain/workout';
 
-export type FinishedInfo = { title: string; summary: WorkoutSummary; durationSec: number };
+export type FinishedInfo = {
+  title: string;
+  summary: WorkoutSummary;
+  durationSec: number;
+  prs: NewRecord[];
+};
 
 type WorkoutState = {
   status: 'loading' | 'ready';
@@ -77,18 +83,19 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
       const draft = get().draft;
       if (!draft) return 'empty';
       const endedAt = new Date();
-      const outcome = await queue(() => finishWorkout(store, draft, endedAt));
-      if (outcome === 'saved') {
+      const result = await queue(() => finishWorkout(store, draft, endedAt));
+      if (result.outcome === 'saved') {
         set({
           draft: null,
           justFinished: {
             title: draft.title,
             summary: summarise(draft),
             durationSec: Math.round((endedAt.getTime() - Date.parse(draft.startedAt)) / 1000),
+            prs: result.prs,
           },
         });
       }
-      return outcome;
+      return result.outcome;
     },
 
     dismissFinished() {

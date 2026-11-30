@@ -2,7 +2,13 @@ import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useExerciseList } from '@/data/exercises';
-import { deleteSession, planFromSession, saveAsRoutine, useSessionDetail } from '@/data/history';
+import {
+  deleteSession,
+  planFromSession,
+  saveAsRoutine,
+  useSessionDetail,
+  useSetRecords,
+} from '@/data/history';
 import { usePrograms } from '@/data/programs';
 import { useStore } from '@/data/store-context';
 import { durationMinutes, totals } from '@/domain/history';
@@ -14,6 +20,7 @@ import { Icon } from '@/ui/icon';
 import { Sheet } from '@/ui/sheet';
 import { useWorkout } from '../workout/workout-store';
 import { dayLabel } from './format';
+import { recordText } from './records-text';
 
 export function SessionScreen({ sessionId }: { sessionId: string }) {
   const store = useStore();
@@ -27,6 +34,7 @@ export function SessionScreen({ sessionId }: { sessionId: string }) {
   const [naming, setNaming] = useState(false);
   const [routineName, setRoutineName] = useState('');
   const [busy, setBusy] = useState(false);
+  const records = useSetRecords(detail?.entries.flatMap((e) => e.sets.map((x) => x.id)) ?? []);
 
   if (detail === undefined) return null;
   if (detail === null) {
@@ -120,6 +128,16 @@ export function SessionScreen({ sessionId }: { sessionId: string }) {
                   <span className="font-extrabold tabular-nums">
                     {formatKg(set.weightKg)} kg × {set.reps}
                   </span>
+                  {records.has(set.id) && (
+                    <span className="ml-auto rounded-full bg-honey px-2.5 py-0.5 text-[11px] font-extrabold text-[#2e211b]">
+                      PR ·{' '}
+                      {recordText(
+                        (records.get(set.id) ?? [])[0] as NonNullable<
+                          ReturnType<typeof records.get>
+                        >[number],
+                      )}
+                    </span>
+                  )}
                 </li>
               ))}
             </ol>

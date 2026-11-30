@@ -94,7 +94,7 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 **Stored results** (kept even if rules change later)
 
-- `personal_records`: exercise_id, set_id, kind (heaviest, e1rm, most_reps_at_weight), value, weight_kg, reps, achieved_at
+- `personal_records`: exercise_id, set_id, kind (heaviest, e1rm, most_reps_at_weight), value, weight_kg, reps, achieved_at, is_baseline. Append-only: a row each time a best is set, the current best is the highest live value (one reps record per weight). Detected on Finish by `domain/records` against all records on the phone, written in the same batch as the session. The first record for an exercise (or weight) is a baseline: stored, never celebrated. Deleting a workout deletes the records its sets earned
 - `awards`: kind (medal, badge), code, tier?, earned_at
 - `xp_events`: source (workout, pr, goal_week, medal, badge, clean_day), ref_id, amount, at
 

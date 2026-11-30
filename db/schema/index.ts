@@ -2,6 +2,7 @@
 // into supabase/migrations; src/data/schemas.ts derives zod schemas from the same tables.
 export * from './exercises';
 export * from './programs';
+export * from './records';
 export * from './routines';
 export * from './sessions';
 export * from './settings';

@@ -1,6 +1,7 @@
 import { type Muscle, SET_KINDS } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
+import { celebrated, type DoneSet, detectRecords, type NewRecord } from '@/domain/records';
 import { ordered, startingPicks } from '@/domain/routines';
 import { trainingDate } from '@/domain/time';
 import {
@@ -12,6 +13,7 @@ import {
   type WorkoutDraft,
 } from '@/domain/workout';
 import type { BearbellDb } from './db';
+import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { saveOp } from './sync/local-writes';
@@ -82,19 +84,35 @@ export async function hasActiveDraft(db: BearbellDb): Promise<boolean> {
  * active draft for a "finished" safety copy that is dropped once every row has synced.
  * Row ids come from the draft, so finishing twice after a crash upserts the same rows.
  */
+export type FinishResult =
+  | { outcome: 'empty' }
+  | {
+      outcome: 'saved' /** Records beaten by this workout (baselines left out). */;
+      prs: NewRecord[];
+    };
+
 export async function finishWorkout(
   store: UserStore,
   draft: WorkoutDraft,
   endedAt: Date,
-): Promise<'saved' | 'empty'> {
+): Promise<FinishResult> {
   const rows = finishedRows(draft, endedAt, trainingDate(new Date(draft.startedAt)));
-  if (!rows) return 'empty';
+  if (!rows) return { outcome: 'empty' };
   const usual = await usualMoves(store.db, rows.exercises);
+  const records = await newRecords(store.db, rows);
   await store.commit([
     saveOp('sessions', [rows.session]),
     saveOp('sessionExercises', rows.exercises),
     saveOp('sets', rows.sets),
     ...(usual.length ? [saveOp('slotPoolItems', usual)] : []),
+    ...(records.length
+      ? [
+          saveOp(
+            'personalRecords',
+            records.map((r) => ({ id: newId(), ...r })),
+          ),
+        ]
+      : []),
   ]);
   const rowIds = [
     rows.session.id,
@@ -110,7 +128,25 @@ export async function finishWorkout(
     });
     await db.draft.delete('active');
   });
-  return 'saved';
+  return { outcome: 'saved', prs: celebrated(records) };
+}
+
+/** Records this workout sets, judged against every record on the phone. */
+async function newRecords(db: BearbellDb, rows: NonNullable<ReturnType<typeof finishedRows>>) {
+  const exerciseIds = [...new Set(rows.exercises.map((e) => e.exerciseId))];
+  const existing = (
+    await db.personalRecords.where('exerciseId').anyOf(exerciseIds).toArray()
+  ).filter((r) => r.deletedAt === null);
+  const exerciseOf = new Map(rows.exercises.map((e) => [e.id, e.exerciseId]));
+  const done: DoneSet[] = rows.sets.map((s) => ({
+    setId: s.id,
+    exerciseId: exerciseOf.get(s.sessionExerciseId) ?? '',
+    kind: s.kind,
+    weightKg: s.weightKg,
+    reps: s.reps,
+    completedAt: s.completedAt,
+  }));
+  return detectRecords(existing, done);
 }
 
 /**

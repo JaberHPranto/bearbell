@@ -43,6 +43,20 @@
       "when": 1796032005022,
       "tag": "20261130094645_m2_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796033066376,
+      "tag": "20261130100426_m3_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796033067250,
+      "tag": "20261130100427_m3_sync",
+      "breakpoints": true
     }
   ]
 }

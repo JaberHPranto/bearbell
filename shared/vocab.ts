@@ -46,3 +46,10 @@ export type ProgramKind = (typeof PROGRAM_KINDS)[number];
 
 export const WEEK_ACTIONS = ['skipped'] as const;
 export type WeekAction = (typeof WEEK_ACTIONS)[number];
+
+/**
+ * heaviest: most weight in one working set. e1rm: best estimated one-rep max.
+ * most_reps_at_weight: most reps at one exact weight (one record per weight).
+ */
+export const RECORD_KINDS = ['heaviest', 'e1rm', 'most_reps_at_weight'] as const;
+export type RecordKind = (typeof RECORD_KINDS)[number];

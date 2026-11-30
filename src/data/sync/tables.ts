@@ -1,6 +1,7 @@
 import {
   exerciseSetups,
   exercises,
+  personalRecords,
   programs,
   programWeeks,
   routineSlots,
@@ -33,6 +34,7 @@ const definitions = {
   sessions,
   sessionExercises,
   sets,
+  personalRecords,
 } as const;
 
 export type SyncTableName = keyof typeof definitions;
@@ -51,6 +53,7 @@ const rowSchemas = {
   sessions: createSelectSchema(sessions),
   sessionExercises: createSelectSchema(sessionExercises),
   sets: createSelectSchema(sets),
+  personalRecords: createSelectSchema(personalRecords),
 } satisfies Record<SyncTableName, z.ZodType>;
 
 export type RowOf<T extends SyncTableName> = z.infer<(typeof rowSchemas)[T]>;
@@ -118,4 +121,4 @@ export function toLocalRow<T extends SyncTableName>(
     : { error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') };
 }
 
-const NUMERIC_PROPS = new Set(['weightKg']);
+const NUMERIC_PROPS = new Set(['weightKg', 'value']);

@@ -33,6 +33,7 @@ export class BearbellDb extends Dexie {
   sessions!: EntityTable<RowOf<'sessions'>, 'id'>;
   sessionExercises!: EntityTable<RowOf<'sessionExercises'>, 'id'>;
   sets!: EntityTable<RowOf<'sets'>, 'id'>;
+  personalRecords!: EntityTable<RowOf<'personalRecords'>, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   meta!: EntityTable<MetaEntry, 'key'>;
   draft!: EntityTable<DraftRecord, 'key'>;
@@ -60,6 +61,8 @@ export class BearbellDb extends Dexie {
       weekActions: 'id, weekStart, routineId',
       exerciseSetups: 'id, exerciseId',
     });
+    // M3: personal records.
+    this.version(3).stores({ personalRecords: 'id, exerciseId, setId' });
   }
 
   /** Typed by the shared sync columns only; used by the sync internals that handle any table. */

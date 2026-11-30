@@ -209,3 +209,19 @@ export async function deleteSession(store: UserStore, detail: SessionDetail): Pr
     removeOp('sessions', [detail.session.id]),
   ]);
 }
+
+/** Sets of these workouts that beat a record, with what they beat (baselines left out). */
+export function useSetRecords(setIds: readonly string[]): Map<string, RowOf<'personalRecords'>[]> {
+  const { db } = useStore();
+  const key = setIds.join(',');
+  return (
+    useLiveQuery(async () => {
+      const rows = (await db.personalRecords.where('setId').anyOf(setIds).toArray()).filter(
+        (r) => r.deletedAt === null && !r.isBaseline,
+      );
+      const bySet = new Map<string, RowOf<'personalRecords'>[]>();
+      for (const r of rows) bySet.set(r.setId, [...(bySet.get(r.setId) ?? []), r]);
+      return bySet;
+    }, [db, key]) ?? new Map()
+  );
+}

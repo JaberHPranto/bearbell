@@ -57,6 +57,8 @@ becomes noticeable.
 | Weekly goal counts distinct training days (two workouts in a day count once)                                                                   | `src/domain/week.ts`                   | Count workouts                           |
 | Seed slot counts and pools are guesses; edit them in Plan                                                                                      | `db/seed/programs.ts`                  | n/a                                      |
 | An add-on chip adds the slot's first usual pick not already in the workout                                                                     | `addonPick`                            | Let the chip open a picker               |
+| Estimated 1RM is Epley (weight × (1 + reps/30)) and only for 1–12 reps; heavier-than-ever sets count even at 1 rep                             | `src/domain/records.ts`                | Brzycki, or a different rep cap          |
+| The first time an exercise is logged is a baseline, never a PR; so is the first time at a new weight for "most reps"                           | `detectRecords`                        | Celebrate firsts                         |
 | Machine setups are per exercise, not per gym                                                                                                   | `exercise_setups`                      | Add `gym_id` if a second gym appears     |
 | Pool items can't be reordered in the editor (order only matters for topping up to the minimum)                                                 | routine editor                         | Add up/down like slots                   |
 
