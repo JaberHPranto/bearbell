@@ -13,12 +13,15 @@ import {
   type WorkoutPlan,
 } from '@/data/workouts';
 import type { NewRecord } from '@/domain/records';
+import { trainingDate } from '@/domain/time';
 import { newDraft, summarise, type WorkoutDraft, type WorkoutSummary } from '@/domain/workout';
 
 export type FinishedInfo = {
   title: string;
   summary: WorkoutSummary;
   durationSec: number;
+  /** The Dhaka day the workout started on (where its check-in is saved). */
+  trainingDate: string;
   prs: NewRecord[];
 };
 
@@ -91,6 +94,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
             title: draft.title,
             summary: summarise(draft),
             durationSec: Math.round((endedAt.getTime() - Date.parse(draft.startedAt)) / 1000),
+            trainingDate: trainingDate(new Date(draft.startedAt)),
             prs: result.prs,
           },
         });

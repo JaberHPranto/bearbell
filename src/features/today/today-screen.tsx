@@ -12,6 +12,8 @@ import { Card } from '@/ui/card';
 import { cn } from '@/ui/cn';
 import { Kuma, type KumaPose } from '@/ui/kuma';
 import { Wordmark } from '@/ui/wordmark';
+import { DailyCheckIn } from '../checkin/daily-check-in';
+import { FoodCard } from '../checkin/food-card';
 import { MUSCLE_LABEL } from '../exercises/labels';
 import { useStartWorkout } from '../workout/use-start-routine';
 import { useWorkout } from '../workout/workout-store';
@@ -39,6 +41,17 @@ export function TodayScreen() {
       ) : programs && !programs.active ? (
         <NoProgram />
       ) : null}
+
+      {week && !draft && (week.plan.today.trainedToday || !week.plan.today.planned) && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-semibold">
+            {week.plan.today.trainedToday ? 'How did training feel?' : 'How are you today?'}
+          </h2>
+          <DailyCheckIn date={week.plan.days.find((d) => d.isToday)?.date ?? ''} />
+        </Card>
+      )}
+
+      <FoodCard />
 
       {week && (
         <>

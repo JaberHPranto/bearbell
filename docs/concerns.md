@@ -59,6 +59,9 @@ becomes noticeable.
 | An add-on chip adds the slot's first usual pick not already in the workout                                                                     | `addonPick`                            | Let the chip open a picker               |
 | Estimated 1RM is Epley (weight × (1 + reps/30)) and only for 1–12 reps; heavier-than-ever sets count even at 1 rep                             | `src/domain/records.ts`                | Brzycki, or a different rep cap          |
 | The first time an exercise is logged is a baseline, never a PR; so is the first time at a new weight for "most reps"                           | `detectRecords`                        | Celebrate firsts                         |
+| Energy, sleep and soreness are three-step taps (low / ok / high), not 1–5                                                                      | `DailyCheckIn`                         | Five steps                               |
+| The morning food check-in time is stored but nothing reminds you yet; the question just waits on Today                                         | settings                               | Push reminder (needs notifications)      |
+| A planned treat is neutral: not clean, not junk                                                                                                | `countsAsClean`                        | Count as junk                            |
 | Machine setups are per exercise, not per gym                                                                                                   | `exercise_setups`                      | Add `gym_id` if a second gym appears     |
 | Pool items can't be reordered in the editor (order only matters for topping up to the minimum)                                                 | routine editor                         | Add up/down like slots                   |
 

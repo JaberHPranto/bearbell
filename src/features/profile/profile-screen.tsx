@@ -3,6 +3,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Kuma } from '@/ui/kuma';
 import { Diagnostics } from './diagnostics';
+import { FoodSettingsCard } from './food-settings';
 
 /** M1: account and diagnostics. Body, awards and settings arrive in later milestones. */
 export function ProfileScreen({ email }: { email: string | undefined }) {
@@ -16,6 +17,7 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
           <p className="truncate text-sm font-bold text-muted">{email}</p>
         </div>
       </Card>
+      <FoodSettingsCard />
       <Diagnostics />
       <Button variant="danger" onClick={signOut} disabled={busy}>
         {busy ? 'Signing out…' : 'Sign out'}

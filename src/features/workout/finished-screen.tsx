@@ -5,6 +5,7 @@ import { useSyncStatus } from '@/data/store-context';
 import { clock, formatKg } from '@/domain/workout';
 import { Button } from '@/ui/button';
 import { Kuma } from '@/ui/kuma';
+import { DailyCheckIn } from '../checkin/daily-check-in';
 import { recordText } from '../progress/records-text';
 import type { FinishedInfo } from './workout-store';
 import { useWorkout } from './workout-store';
@@ -64,6 +65,10 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
           </ul>
         </section>
       )}
+      <section className="w-full rounded-card border border-line bg-surface px-4 py-3 text-left shadow-card">
+        <h2 className="mb-2 font-display text-lg font-semibold">How did it feel?</h2>
+        <DailyCheckIn date={info.trainingDate} />
+      </section>
       <p className="text-sm font-bold text-muted" aria-live="polite">
         {uploaded ? 'Backed up.' : 'Saved on this phone. It uploads as soon as you are online.'}
       </p>

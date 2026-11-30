@@ -1,4 +1,6 @@
+import type { FoodRating } from '@shared/vocab.ts';
 import { cn } from '@/ui/cn';
+import { FOOD_DOT } from '../checkin/food-style';
 
 const W = 320;
 
@@ -172,6 +174,33 @@ export function Heatmap({ weeks, summary }: { weeks: HeatCell[][]; summary: stri
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+export type FoodCell = { date: string; rating: FoodRating | null; future: boolean };
+
+/** Food calendar: a week per column, Monday at the top. Colours follow the Today food dots. */
+export function FoodCalendar({ weeks, summary }: { weeks: FoodCell[][]; summary: string }) {
+  return (
+    <div role="img" aria-label={summary} className="flex justify-between gap-1">
+      {weeks.map((week) => (
+        <div key={week[0]?.date} className="grid grid-rows-7 gap-1">
+          {week.map((cell) => (
+            <span
+              key={cell.date}
+              aria-hidden
+              className={cn(
+                'size-[22px] rounded-md border-2',
+                cell.future
+                  ? 'border-dashed border-line/60 bg-transparent opacity-50'
+                  : FOOD_DOT[cell.rating ?? 'none'],
+                !cell.future && !cell.rating && 'border-transparent bg-sub',
+              )}
+            />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }

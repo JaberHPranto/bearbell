@@ -57,7 +57,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 ## M4 · Daily, food, body
 
 - [x] Tables and sync for daily, food and body data; private photo bucket (M4.1)
-- [ ] Daily log; food check-in (weekend default); protein
+- [x] Daily log (Kuma faces, energy, sleep, soreness; on the finished screen and on Today); food check-in with weekend default, protein, tags, note; food tile with week dots; food stats and calendar on Progress; food settings on Profile (M4.2)
 - [ ] Bodyweight, measurements, private progress photos
 
 ## M5 · Habits and Kuma

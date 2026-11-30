@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { toFoodEntries, useFoodLogs, useFoodSettings } from '@/data/daily';
 import { useExerciseList } from '@/data/exercises';
 import { type RecordEntry, useLoggedSets, useRecords } from '@/data/stats';
+import { cleanDaysPerWeek, foodCalendar, proteinDays, tagTrends } from '@/domain/food';
 import { currentBests } from '@/domain/records';
 import { trainingDate } from '@/domain/time';
 import { muscleSplit, strengthSeries, trainingHeatmap, weeklyVolume } from '@/domain/volume';
@@ -9,7 +11,7 @@ import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
 import { inputClass } from '@/ui/field';
 import { GROUP_LABEL } from '../exercises/labels';
-import { BarChart, Heatmap, LineChart, shortDate } from './charts';
+import { BarChart, FoodCalendar, Heatmap, LineChart, shortDate } from './charts';
 import { recordText } from './records-text';
 
 const VOLUME_WEEKS = 8;
@@ -100,6 +102,7 @@ export function StatsScreen() {
       </Card>
 
       <Strength sets={sets} records={records} names={names} />
+      <FoodStats today={today} />
     </div>
   );
 }
@@ -195,6 +198,57 @@ function Strength({
             >
               <span className="text-muted">Best</span>
               <span>{recordText(r)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+const FOOD_WEEKS = 12;
+
+function FoodStats({ today }: { today: ReturnType<typeof trainingDate> }) {
+  const logs = useFoodLogs();
+  const settings = useFoodSettings();
+  const entries = useMemo(() => toFoodEntries(logs ?? []), [logs]);
+  if (!logs || !settings || logs.length === 0) return null;
+
+  const calendar = foodCalendar(entries, today, FOOD_WEEKS);
+  const perWeek = cleanDaysPerWeek(entries, today, 8);
+  const tags = tagTrends(entries, today, 30).slice(0, 5);
+  const protein = proteinDays(entries, today, 30);
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <h2 className="font-display text-lg font-semibold">Food</h2>
+      <FoodCalendar
+        weeks={calendar}
+        summary={`Food calendar for the last ${FOOD_WEEKS} weeks: ${logs.length} days answered`}
+      />
+      <p className="text-[13px] font-bold text-muted">
+        Mint is clean, light mint is mostly clean, grey is junk, dashed is a planned treat.
+      </p>
+      <h3 className="text-xs font-extrabold tracking-wide text-muted uppercase">
+        Clean days per week (goal {settings.cleanGoal})
+      </h3>
+      <BarChart
+        bars={perWeek.map((w) => ({
+          label: w.weekStart.slice(8).replace(/^0/, ''),
+          value: w.cleanDays,
+        }))}
+        summary={`Clean days per week: ${perWeek.map((w) => `week of ${shortDate(w.weekStart)} ${w.cleanDays}`).join(', ')}`}
+      />
+      {protein.answered > 0 && (
+        <p className="text-sm font-bold">
+          Enough protein on {protein.yes} of {protein.answered} answered days (last 30 days).
+        </p>
+      )}
+      {tags.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {tags.map((t) => (
+            <li key={t.tag} className="rounded-full bg-sub px-3 py-1 text-[13px] font-extrabold">
+              {t.tag} · {t.count}
             </li>
           ))}
         </ul>
