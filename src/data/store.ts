@@ -1,3 +1,4 @@
+import { ensureUserBasics } from './bootstrap';
 import { BearbellDb } from './db';
 import { supabase } from './supabase';
 import { SyncEngine } from './sync/engine';
@@ -46,9 +47,8 @@ export async function openUserStore(userId: string): Promise<UserStore> {
   }, SYNC_INTERVAL_MS);
   window.addEventListener('online', runSync);
   document.addEventListener('visibilitychange', onVisible);
-  runSync();
 
-  return {
+  const store: UserStore = {
     userId,
     db,
     sync,
@@ -65,10 +65,23 @@ export async function openUserStore(userId: string): Promise<UserStore> {
       clearTimeout(debounce);
       clearInterval(interval);
       window.removeEventListener('online', runSync);
+      window.removeEventListener('online', firstRun);
       document.removeEventListener('visibilitychange', onVisible);
       db.close();
     },
   };
+
+  // First sync, then first-run setup. Offline: setup waits for the first successful sync.
+  const firstRun = () =>
+    sync
+      .sync()
+      .then(() => ensureUserBasics(store))
+      .catch(() => {
+        window.addEventListener('online', firstRun, { once: true });
+      });
+  void firstRun();
+
+  return store;
 }
 
 /** The phone holds one user's data. A different user signing in starts from a clean database. */

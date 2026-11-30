@@ -6,14 +6,21 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { openUserStore, type UserStore } from '@/data/store';
-import type { SyncStatus } from '@/data/sync/engine';
-import { Splash } from '@/ui/splash';
+import { openUserStore, type UserStore } from './store';
+import type { SyncStatus } from './sync/engine';
 
 const StoreContext = createContext<UserStore | null>(null);
 
 /** Opens the signed-in user's local database and sync for everything below it. */
-export function StoreProvider({ userId, children }: { userId: string; children: ReactNode }) {
+export function StoreProvider({
+  userId,
+  fallback,
+  children,
+}: {
+  userId: string;
+  fallback: ReactNode;
+  children: ReactNode;
+}) {
   const [store, setStore] = useState<UserStore | null>(null);
 
   useEffect(() => {
@@ -34,7 +41,7 @@ export function StoreProvider({ userId, children }: { userId: string; children: 
     };
   }, [userId]);
 
-  if (!store) return <Splash />;
+  if (!store) return fallback;
   return <StoreContext value={store}>{children}</StoreContext>;
 }
 

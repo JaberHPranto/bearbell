@@ -11,7 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppTabsRouteImport } from './routes/_app/_tabs'
+import { Route as AppWorkoutRouteImport } from './routes/_app/workout'
+import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
+import { Route as AppTabsPlanRouteImport } from './routes/_app/_tabs/plan'
+import { Route as AppTabsProfileRouteImport } from './routes/_app/_tabs/profile'
+import { Route as AppTabsProgressRouteImport } from './routes/_app/_tabs/progress'
+import { Route as AppTabsPlanIndexRouteImport } from './routes/_app/_tabs/plan/index'
+import { Route as AppTabsPlanExercisesRouteImport } from './routes/_app/_tabs/plan/exercises'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -22,32 +29,110 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
+const AppTabsRoute = AppTabsRouteImport.update({
+  id: '/_tabs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWorkoutRoute = AppWorkoutRouteImport.update({
+  id: '/workout',
+  path: '/workout',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTabsIndexRoute = AppTabsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppRoute,
+  getParentRoute: () => AppTabsRoute,
+} as any)
+const AppTabsPlanRoute = AppTabsPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => AppTabsRoute,
+} as any)
+const AppTabsProfileRoute = AppTabsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppTabsRoute,
+} as any)
+const AppTabsProgressRoute = AppTabsProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => AppTabsRoute,
+} as any)
+const AppTabsPlanIndexRoute = AppTabsPlanIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppTabsPlanRoute,
+} as any)
+const AppTabsPlanExercisesRoute = AppTabsPlanExercisesRouteImport.update({
+  id: '/exercises',
+  path: '/exercises',
+  getParentRoute: () => AppTabsPlanRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof AppTabsIndexRoute
   '/sign-in': typeof SignInRoute
+  '/workout': typeof AppWorkoutRoute
+  '/plan': typeof AppTabsPlanRouteWithChildren
+  '/profile': typeof AppTabsProfileRoute
+  '/progress': typeof AppTabsProgressRoute
+  '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/plan/': typeof AppTabsPlanIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof AppTabsIndexRoute
   '/sign-in': typeof SignInRoute
-  '/': typeof AppIndexRoute
+  '/workout': typeof AppWorkoutRoute
+  '/profile': typeof AppTabsProfileRoute
+  '/progress': typeof AppTabsProgressRoute
+  '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/plan': typeof AppTabsPlanIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/_app/': typeof AppIndexRoute
+  '/_app/_tabs': typeof AppTabsRouteWithChildren
+  '/_app/workout': typeof AppWorkoutRoute
+  '/_app/_tabs/plan': typeof AppTabsPlanRouteWithChildren
+  '/_app/_tabs/profile': typeof AppTabsProfileRoute
+  '/_app/_tabs/progress': typeof AppTabsProgressRoute
+  '/_app/_tabs/': typeof AppTabsIndexRoute
+  '/_app/_tabs/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/_app/_tabs/plan/': typeof AppTabsPlanIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/workout'
+    | '/plan'
+    | '/profile'
+    | '/progress'
+    | '/plan/exercises'
+    | '/plan/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/'
-  id: '__root__' | '/_app' | '/sign-in' | '/_app/'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/workout'
+    | '/profile'
+    | '/progress'
+    | '/plan/exercises'
+    | '/plan'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/sign-in'
+    | '/_app/_tabs'
+    | '/_app/workout'
+    | '/_app/_tabs/plan'
+    | '/_app/_tabs/profile'
+    | '/_app/_tabs/progress'
+    | '/_app/_tabs/'
+    | '/_app/_tabs/plan/exercises'
+    | '/_app/_tabs/plan/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -71,22 +156,104 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
+    '/_app/_tabs': {
+      id: '/_app/_tabs'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppTabsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/workout': {
+      id: '/_app/workout'
+      path: '/workout'
+      fullPath: '/workout'
+      preLoaderRoute: typeof AppWorkoutRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/_tabs/': {
+      id: '/_app/_tabs/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+      preLoaderRoute: typeof AppTabsIndexRouteImport
+      parentRoute: typeof AppTabsRoute
+    }
+    '/_app/_tabs/plan': {
+      id: '/_app/_tabs/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof AppTabsPlanRouteImport
+      parentRoute: typeof AppTabsRoute
+    }
+    '/_app/_tabs/profile': {
+      id: '/_app/_tabs/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppTabsProfileRouteImport
+      parentRoute: typeof AppTabsRoute
+    }
+    '/_app/_tabs/progress': {
+      id: '/_app/_tabs/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof AppTabsProgressRouteImport
+      parentRoute: typeof AppTabsRoute
+    }
+    '/_app/_tabs/plan/': {
+      id: '/_app/_tabs/plan/'
+      path: '/'
+      fullPath: '/plan/'
+      preLoaderRoute: typeof AppTabsPlanIndexRouteImport
+      parentRoute: typeof AppTabsPlanRoute
+    }
+    '/_app/_tabs/plan/exercises': {
+      id: '/_app/_tabs/plan/exercises'
+      path: '/exercises'
+      fullPath: '/plan/exercises'
+      preLoaderRoute: typeof AppTabsPlanExercisesRouteImport
+      parentRoute: typeof AppTabsPlanRoute
     }
   }
 }
 
+interface AppTabsPlanRouteChildren {
+  AppTabsPlanExercisesRoute: typeof AppTabsPlanExercisesRoute
+  AppTabsPlanIndexRoute: typeof AppTabsPlanIndexRoute
+}
+
+const AppTabsPlanRouteChildren: AppTabsPlanRouteChildren = {
+  AppTabsPlanExercisesRoute: AppTabsPlanExercisesRoute,
+  AppTabsPlanIndexRoute: AppTabsPlanIndexRoute,
+}
+
+const AppTabsPlanRouteWithChildren = AppTabsPlanRoute._addFileChildren(
+  AppTabsPlanRouteChildren,
+)
+
+interface AppTabsRouteChildren {
+  AppTabsPlanRoute: typeof AppTabsPlanRouteWithChildren
+  AppTabsProfileRoute: typeof AppTabsProfileRoute
+  AppTabsProgressRoute: typeof AppTabsProgressRoute
+  AppTabsIndexRoute: typeof AppTabsIndexRoute
+}
+
+const AppTabsRouteChildren: AppTabsRouteChildren = {
+  AppTabsPlanRoute: AppTabsPlanRouteWithChildren,
+  AppTabsProfileRoute: AppTabsProfileRoute,
+  AppTabsProgressRoute: AppTabsProgressRoute,
+  AppTabsIndexRoute: AppTabsIndexRoute,
+}
+
+const AppTabsRouteWithChildren =
+  AppTabsRoute._addFileChildren(AppTabsRouteChildren)
+
 interface AppRouteChildren {
-  AppIndexRoute: typeof AppIndexRoute
+  AppTabsRoute: typeof AppTabsRouteWithChildren
+  AppWorkoutRoute: typeof AppWorkoutRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppIndexRoute: AppIndexRoute,
+  AppTabsRoute: AppTabsRouteWithChildren,
+  AppWorkoutRoute: AppWorkoutRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

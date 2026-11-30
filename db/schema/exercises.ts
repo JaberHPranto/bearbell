@@ -9,36 +9,10 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { EQUIPMENT, MUSCLES } from '../../shared/vocab.ts';
 import { ownerPolicies, syncColumns } from './columns';
 
-export const MUSCLES = [
-  'chest',
-  'upper_back',
-  'lats',
-  'traps',
-  'front_delts',
-  'side_delts',
-  'rear_delts',
-  'biceps',
-  'triceps',
-  'forearms',
-  'quads',
-  'hamstrings',
-  'glutes',
-  'calves',
-  'abs',
-] as const;
-
-export const EQUIPMENT = [
-  'barbell',
-  'dumbbell',
-  'machine',
-  'cable',
-  'smith',
-  'ez_bar',
-  'bodyweight',
-  'other',
-] as const;
+export { EQUIPMENT, MUSCLES };
 
 export const muscleEnum = pgEnum('muscle', MUSCLES);
 export const equipmentEnum = pgEnum('equipment', EQUIPMENT);

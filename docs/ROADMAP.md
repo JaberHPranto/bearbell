@@ -27,10 +27,11 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 - [x] Tables: routines, routine_slots, slot_pool_items, sessions, session_exercises, sets (RLS + sync triggers; 29 SQL checks on Postgres 17)
 
-- [ ] shadcn/ui on Base UI; base components restyled to the tokens
+- [x] shadcn-style components on Base UI (button, sheet, field, chips, card), Hugeicons, app shell with tab bar
+  - The shadcn registry is blocked from the build sandbox; components were written by hand in shadcn's layout (`cva` + `cn`). Add more with `pnpm dlx shadcn add` locally.
 - [x] Dexie database, outbox, push/pull sync engine (+ tests), 12-week window
 - [x] Tombstone purge cron (90 days)
-- [ ] Exercise seed (hand-made list of common exercises); add / edit / archive exercises
+- [x] Exercise seed (61 common exercises, fixed IDs, seeded only after a successful first sync); add / edit / favourite / archive exercises
 - [ ] Basic routines with slots and pools
 - [ ] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets
 - [ ] Manual rest timer with chime + vibration; screen wake lock

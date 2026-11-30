@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
-import { StoreProvider } from '@/app/store-provider';
+import { StoreProvider } from '@/data/store-context';
+import { Splash } from '@/ui/splash';
 
 /** Pathless layout for everything that needs a signed-in user and their local data. */
 export const Route = createFileRoute('/_app')({
@@ -13,7 +14,7 @@ export const Route = createFileRoute('/_app')({
 function AppLayout() {
   const { session } = Route.useRouteContext();
   return (
-    <StoreProvider userId={session.user.id}>
+    <StoreProvider userId={session.user.id} fallback={<Splash />}>
       <Outlet />
     </StoreProvider>
   );

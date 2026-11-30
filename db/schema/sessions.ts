@@ -12,15 +12,14 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { SESSION_STATUSES, SET_KINDS, SET_SOURCES } from '../../shared/vocab.ts';
 import { ownerPolicies, syncColumns } from './columns';
 import { exercises } from './exercises';
 import { routineSlots, routines } from './routines';
 
 const tz = { withTimezone: true, mode: 'string' } as const;
 
-export const SESSION_STATUSES = ['finished', 'discarded'] as const;
-export const SET_KINDS = ['warmup', 'working'] as const;
-export const SET_SOURCES = ['manual', 'voice', 'text'] as const;
+export { SESSION_STATUSES, SET_KINDS, SET_SOURCES };
 
 export const sessionStatusEnum = pgEnum('session_status', SESSION_STATUSES);
 export const setKindEnum = pgEnum('set_kind', SET_KINDS);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useStore } from '@/app/store-provider';
 import { signOut } from '@/data/auth';
 import { pendingAfterFinalSync, wipeLocalData } from '@/data/store';
+import { useStore } from '@/data/store-context';
 
 /**
  * Signing out wipes this phone's copy of the data. Upload first; if anything still couldn't
