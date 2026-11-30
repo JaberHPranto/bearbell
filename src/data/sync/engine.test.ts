@@ -2,7 +2,14 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BearbellDb } from '../db';
 import { SyncEngine } from './engine';
-import { type NewRow, saveRows, softDeleteRows } from './local-writes';
+import {
+  commitWrites,
+  type NewRow,
+  removeOp,
+  saveOp,
+  saveRows,
+  softDeleteRows,
+} from './local-writes';
 import { MemoryRemote } from './memory-remote';
 
 const USER = '018f0000-0000-7000-8000-00000000000a';
@@ -292,5 +299,30 @@ describe('concurrency', () => {
     await saveRows(ctx(), 'exercises', [exercise(id(1))]);
     await Promise.all([engine.sync(), engine.sync(), engine.sync()]);
     expect(remote.upsertLog).toEqual(['exercises']);
+  });
+});
+
+describe('commitWrites', () => {
+  it('saves and removes across tables in one step, all with the same stamp', async () => {
+    await saveRows(ctx(), 'exercises', [exercise(id(1))]);
+    clock.advance(1_000);
+    await commitWrites(ctx(), [
+      saveOp('exercises', [exercise(id(2), 'Dip')]),
+      removeOp('exercises', [id(1)]),
+      saveOp('routines', []), // empty ops are ignored
+    ]);
+    const [one, two] = await db.exercises.bulkGet([id(1), id(2)]);
+    expect(one?.deletedAt).toBe('2026-11-30T12:00:01.000Z');
+    expect(two?.clientUpdatedAt).toBe(one?.clientUpdatedAt);
+    expect(await db.outbox.count()).toBe(2);
+  });
+
+  it('writes nothing when any step fails', async () => {
+    const broken = { ...exercise(id(2)), id: undefined as unknown as string };
+    await expect(
+      commitWrites(ctx(), [saveOp('exercises', [exercise(id(1))]), saveOp('exercises', [broken])]),
+    ).rejects.toThrow();
+    expect(await db.exercises.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
   });
 });

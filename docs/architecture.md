@@ -122,7 +122,7 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 **Writes (always local first)**
 
-1. A Dexie transaction writes the row **and** an outbox entry `{table, id, op, queued_at}`.
+1. A Dexie transaction writes the row **and** an outbox entry `{table, id, op, queued_at}`. Changes that span tables (finish a workout, delete a routine with its slots and pools) go through one `commitWrites` batch, so they land all together or not at all.
 2. The UI updates immediately from Dexie (live queries).
 
 **Push**

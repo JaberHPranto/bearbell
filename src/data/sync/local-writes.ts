@@ -13,64 +13,94 @@ export type NewRow<T extends SyncTableName> = Omit<
 
 type WriteContext = { db: BearbellDb; userId: string; clock?: Clock };
 
-/**
- * Saves rows locally and queues them for upload, in one transaction: either both happen or
- * neither does. `clientUpdatedAt` is stamped from the phone's clock and decides conflicts.
- */
-export async function saveRows<T extends SyncTableName>(
-  { db, userId, clock = systemClock }: WriteContext,
-  table: T,
-  rows: NewRow<T>[],
-): Promise<void> {
-  if (rows.length === 0) return;
-  const now = clock().toISOString();
-  const target = db.syncTable(table);
+/** One step of a batch; build with `saveOp` / `removeOp` so rows are typed per table. */
+export type WriteOp =
+  | { kind: 'save'; table: SyncTableName; rows: NewRow<SyncTableName>[] }
+  | { kind: 'remove'; table: SyncTableName; ids: string[] };
 
-  await db.transaction('rw', [target, db.outbox], async () => {
-    const existing = await target.bulkGet(rows.map((r) => r.id));
-    const full = rows.map((row, i) => {
-      const prev = existing[i];
-      return {
-        ...row,
-        userId,
-        createdAt: prev?.createdAt ?? row.createdAt ?? now,
-        // The server owns updatedAt; locally it just mirrors the last known value.
-        updatedAt: prev?.updatedAt ?? now,
-        deletedAt: row.deletedAt ?? null,
-        clientUpdatedAt: now,
-      } as StoredRow;
-    });
-    await target.bulkPut(full);
-    await enqueue(
-      db,
-      table,
-      full.map((r) => r.id),
-      now,
-    );
+export const saveOp = <T extends SyncTableName>(table: T, rows: NewRow<T>[]): WriteOp => ({
+  kind: 'save',
+  table,
+  rows: rows as NewRow<SyncTableName>[],
+});
+
+export const removeOp = (table: SyncTableName, ids: string[]): WriteOp => ({
+  kind: 'remove',
+  table,
+  ids,
+});
+
+/**
+ * Applies several saves and soft deletes in one transaction, each row stamped with the same
+ * `clientUpdatedAt` and queued for upload: either everything lands or nothing does. Finishing
+ * a workout (session + exercises + sets) and removing a routine (routine + slots + pool) use it.
+ */
+export async function commitWrites(
+  { db, userId, clock = systemClock }: WriteContext,
+  ops: WriteOp[],
+): Promise<void> {
+  const live = ops.filter((op) => (op.kind === 'save' ? op.rows.length : op.ids.length) > 0);
+  if (live.length === 0) return;
+  const now = clock().toISOString();
+  const tables = [...new Set(live.map((op) => db.syncTable(op.table)))];
+
+  await db.transaction('rw', [...tables, db.outbox], async () => {
+    for (const op of live) {
+      const target = db.syncTable(op.table);
+      if (op.kind === 'save') {
+        const existing = await target.bulkGet(op.rows.map((r) => r.id));
+        const full = op.rows.map((row, i) => {
+          const prev = existing[i];
+          return {
+            ...row,
+            userId,
+            createdAt: prev?.createdAt ?? row.createdAt ?? now,
+            // The server owns updatedAt; locally it just mirrors the last known value.
+            updatedAt: prev?.updatedAt ?? now,
+            deletedAt: row.deletedAt ?? null,
+            clientUpdatedAt: now,
+          } as StoredRow;
+        });
+        await target.bulkPut(full);
+        await enqueue(
+          db,
+          op.table,
+          full.map((r) => r.id),
+          now,
+        );
+      } else {
+        // Soft delete: the row stays (with deletedAt) so the deletion syncs to the server.
+        const rows = (await target.bulkGet(op.ids)).filter((r) => r !== undefined);
+        await target.bulkPut(
+          rows.map((r) => ({ ...r, userId, deletedAt: r.deletedAt ?? now, clientUpdatedAt: now })),
+        );
+        await enqueue(
+          db,
+          op.table,
+          rows.map((r) => r.id),
+          now,
+        );
+      }
+    }
   });
 }
 
+/** Saves rows locally and queues them for upload, in one transaction. */
+export function saveRows<T extends SyncTableName>(
+  ctx: WriteContext,
+  table: T,
+  rows: NewRow<T>[],
+): Promise<void> {
+  return commitWrites(ctx, [saveOp(table, rows)]);
+}
+
 /** Soft delete: the row stays (with deletedAt) so the deletion syncs to the server. */
-export async function softDeleteRows(
-  { db, userId, clock = systemClock }: WriteContext,
+export function softDeleteRows(
+  ctx: WriteContext,
   table: SyncTableName,
   ids: string[],
 ): Promise<void> {
-  if (ids.length === 0) return;
-  const now = clock().toISOString();
-  const target = db.syncTable(table);
-  await db.transaction('rw', [target, db.outbox], async () => {
-    const rows = (await target.bulkGet(ids)).filter((r) => r !== undefined);
-    await target.bulkPut(
-      rows.map((r) => ({ ...r, userId, deletedAt: r.deletedAt ?? now, clientUpdatedAt: now })),
-    );
-    await enqueue(
-      db,
-      table,
-      rows.map((r) => r.id),
-      now,
-    );
-  });
+  return commitWrites(ctx, [removeOp(table, ids)]);
 }
 
 /**

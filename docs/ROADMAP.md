@@ -32,7 +32,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 - [x] Dexie database, outbox, push/pull sync engine (+ tests), 12-week window
 - [x] Tombstone purge cron (90 days)
 - [x] Exercise seed (61 common exercises, fixed IDs, seeded only after a successful first sync); add / edit / favourite / archive exercises
-- [ ] Basic routines with slots and pools
+- [x] Basic routines with slots and pools: usual day, slot ranges (min–max), usual picks, reorder slots; deleting a routine removes its slots and pools in one batch
 - [ ] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets
 - [ ] Manual rest timer with chime + vibration; screen wake lock
 - [ ] Finish workout → outbox → sync; draft cleared after sync

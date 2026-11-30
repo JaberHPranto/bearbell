@@ -2,7 +2,13 @@ import { ensureUserBasics } from './bootstrap';
 import { BearbellDb } from './db';
 import { supabase } from './supabase';
 import { SyncEngine } from './sync/engine';
-import { type NewRow, saveRows, softDeleteRows } from './sync/local-writes';
+import {
+  commitWrites,
+  type NewRow,
+  saveRows,
+  softDeleteRows,
+  type WriteOp,
+} from './sync/local-writes';
 import { SupabaseRemote } from './sync/remote';
 import type { SyncTableName } from './sync/tables';
 
@@ -20,6 +26,8 @@ export type UserStore = {
   sync: SyncEngine;
   save<T extends SyncTableName>(table: T, rows: NewRow<T>[]): Promise<void>;
   remove(table: SyncTableName, ids: string[]): Promise<void>;
+  /** Several saves/removes across tables, all or nothing (see commitWrites). */
+  commit(ops: WriteOp[]): Promise<void>;
   /** Ask for a sync soon (debounced). Safe to call often. */
   requestSync(): void;
   close(): void;
@@ -58,6 +66,10 @@ export async function openUserStore(userId: string): Promise<UserStore> {
     },
     async remove(table, ids) {
       await softDeleteRows({ db, userId }, table, ids);
+      requestSync();
+    },
+    async commit(ops) {
+      await commitWrites({ db, userId }, ops);
       requestSync();
     },
     requestSync,
