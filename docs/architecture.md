@@ -128,7 +128,8 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 **Push**
 
 - Triggers: app start, `online` event, `visibilitychange` to visible, a set ticked (debounced), workout finished.
-- Outbox entries are sent in batches per table with `upsert` on `id`, parent tables first (session → session_exercises → sets).
+- Outbox entries are sent **table by table in parent-first order** (paged within each table), with `upsert` on `id`. Global queue order is never used: a page of children could otherwise reach the server before its parents and fail the foreign keys.
+- Rows re-queued during an upload (edited mid-push) go up in the next round; at most 5 rounds per sync.
 - An entry is deleted only after the server confirms it. Failures back off and retry.
 
 **Pull**
@@ -141,6 +142,7 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 - Always on the phone: exercises, setups, programs, routines, slots, pools, settings, PRs, awards, XP events, the last 12 weeks of sessions, sets, daily and food logs, body weights.
 - Older sessions are evicted once synced, and fetched on demand when opening old history.
+- The first sync on a new phone pulls the full history once (one user, so it's small), then trims to the window; later pulls are incremental by `(updated_at, id)` keyset cursor, so evicted rows don't come back.
 
 **Active workout draft**
 

@@ -62,7 +62,7 @@ export const exercises = pgTable(
     uniqueIndex('exercises_unique_live_name')
       .on(t.userId, sql`lower(${t.name})`)
       .where(sql`${t.deletedAt} is null and ${t.archivedAt} is null`),
-    index('exercises_pull_cursor').on(t.userId, t.updatedAt),
+    index('exercises_pull_cursor').on(t.userId, t.updatedAt, t.id),
     check('exercises_name_length', sql`char_length(${t.name}) between 1 and 80`),
     ...ownerPolicies(),
   ],

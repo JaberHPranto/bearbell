@@ -31,7 +31,7 @@ export const settings = pgTable(
   },
   (t) => [
     uniqueIndex('settings_one_per_user').on(t.userId),
-    index('settings_pull_cursor').on(t.userId, t.updatedAt),
+    index('settings_pull_cursor').on(t.userId, t.updatedAt, t.id),
     check('settings_rest_range', sql`${t.restDefaultSeconds} between 15 and 900`),
     ...ownerPolicies(),
   ],

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { signOut } from '@/data/auth';
+import { useSyncStatus } from '@/app/store-provider';
 import { ping } from '@/data/functions';
 import { trainingDate, weekStart } from '@/domain/time';
+import { useSignOut } from '@/features/auth/use-sign-out';
 import { Button } from '@/ui/button';
 import { Kuma } from '@/ui/kuma';
 import { Wordmark } from '@/ui/wordmark';
@@ -10,6 +11,8 @@ import { Wordmark } from '@/ui/wordmark';
 export function TodayScreen({ email }: { email: string | undefined }) {
   const today = trainingDate(new Date());
   const [pingResult, setPingResult] = useState<string>('Not run yet');
+  const sync = useSyncStatus();
+  const { signOut, busy } = useSignOut();
 
   async function runPing() {
     setPingResult('Calling…');
@@ -25,8 +28,13 @@ export function TodayScreen({ email }: { email: string | undefined }) {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 py-5">
       <header className="flex items-center justify-between">
         <Wordmark className="text-2xl" />
-        <Button variant="secondary" className="min-h-11 px-4 text-sm" onClick={() => signOut()}>
-          Sign out
+        <Button
+          variant="secondary"
+          className="min-h-11 px-4 text-sm"
+          onClick={signOut}
+          disabled={busy}
+        >
+          {busy ? 'Signing out…' : 'Sign out'}
         </Button>
       </header>
 
@@ -43,6 +51,10 @@ export function TodayScreen({ email }: { email: string | undefined }) {
           <dd className="font-extrabold">{today}</dd>
           <dt className="text-muted">Week starts</dt>
           <dd className="font-extrabold">{weekStart(today)}</dd>
+          <dt className="text-muted">Sync</dt>
+          <dd className="font-extrabold">
+            {sync.state === 'error' ? `Error: ${sync.message}` : sync.state} · {sync.pending} queued
+          </dd>
           <dt className="text-muted">Edge Function</dt>
           <dd className="font-extrabold" aria-live="polite">
             {pingResult}

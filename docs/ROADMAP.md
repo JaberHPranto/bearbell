@@ -25,9 +25,11 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## M1 · Log a workout
 
+- [x] Tables: routines, routine_slots, slot_pool_items, sessions, session_exercises, sets (RLS + sync triggers; 29 SQL checks on Postgres 17)
+
 - [ ] shadcn/ui on Base UI; base components restyled to the tokens
-- [ ] Dexie database, outbox, push/pull sync engine (+ tests), 12-week window
-- [ ] Tombstone purge cron (90 days)
+- [x] Dexie database, outbox, push/pull sync engine (+ tests), 12-week window
+- [x] Tombstone purge cron (90 days)
 - [ ] Exercise seed (hand-made list of common exercises); add / edit / archive exercises
 - [ ] Basic routines with slots and pools
 - [ ] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets

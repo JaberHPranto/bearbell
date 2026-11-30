@@ -15,6 +15,20 @@
       "when": 1795951712552,
       "tag": "20261129112833_sync_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796029554531,
+      "tag": "20261130090554_m1_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796029556441,
+      "tag": "20261130090556_m1_sync_and_purge",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,20 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { StoreProvider } from '@/app/store-provider';
 
-/** Pathless layout for everything that needs a signed-in user. */
+/** Pathless layout for everything that needs a signed-in user and their local data. */
 export const Route = createFileRoute('/_app')({
   beforeLoad: ({ context }) => {
     if (context.auth.status !== 'signed-in') throw redirect({ to: '/sign-in' });
     return { session: context.auth.session };
   },
-  component: Outlet,
+  component: AppLayout,
 });
+
+function AppLayout() {
+  const { session } = Route.useRouteContext();
+  return (
+    <StoreProvider userId={session.user.id}>
+      <Outlet />
+    </StoreProvider>
+  );
+}

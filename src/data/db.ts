@@ -1,0 +1,56 @@
+import Dexie, { type EntityTable, type Table } from 'dexie';
+import type { RowOf, SyncMeta, SyncTableName } from './sync/tables';
+
+/** What the sync internals need to know about any synced row. */
+export type StoredRow = SyncMeta & Record<string, unknown>;
+
+export type OutboxEntry = {
+  seq?: number;
+  table: SyncTableName;
+  rowId: string;
+  queuedAt: string;
+};
+
+export type MetaEntry = { key: string; value: unknown };
+
+export type DraftRecord = { key: 'active'; value: unknown; savedAt: string };
+
+/**
+ * The phone's database. It is what the app reads and writes; Supabase is kept in step by the
+ * sync engine through the outbox.
+ */
+export class BearbellDb extends Dexie {
+  settings!: EntityTable<RowOf<'settings'>, 'id'>;
+  exercises!: EntityTable<RowOf<'exercises'>, 'id'>;
+  routines!: EntityTable<RowOf<'routines'>, 'id'>;
+  routineSlots!: EntityTable<RowOf<'routineSlots'>, 'id'>;
+  slotPoolItems!: EntityTable<RowOf<'slotPoolItems'>, 'id'>;
+  sessions!: EntityTable<RowOf<'sessions'>, 'id'>;
+  sessionExercises!: EntityTable<RowOf<'sessionExercises'>, 'id'>;
+  sets!: EntityTable<RowOf<'sets'>, 'id'>;
+  outbox!: EntityTable<OutboxEntry, 'seq'>;
+  meta!: EntityTable<MetaEntry, 'key'>;
+  draft!: EntityTable<DraftRecord, 'key'>;
+
+  constructor(name = 'bearbell') {
+    super(name);
+    this.version(1).stores({
+      settings: 'id',
+      exercises: 'id, name, primaryMuscle',
+      routines: 'id, position',
+      routineSlots: 'id, routineId',
+      slotPoolItems: 'id, slotId, exerciseId',
+      sessions: 'id, trainingDate, startedAt',
+      sessionExercises: 'id, sessionId, exerciseId',
+      sets: 'id, sessionExerciseId',
+      outbox: '++seq, table, [table+rowId]',
+      meta: 'key',
+      draft: 'key',
+    });
+  }
+
+  /** Typed by the shared sync columns only; used by the sync internals that handle any table. */
+  syncTable(name: SyncTableName): Table<StoredRow, string> {
+    return this.table(name);
+  }
+}
