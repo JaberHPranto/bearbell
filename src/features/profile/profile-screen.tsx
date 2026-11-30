@@ -8,6 +8,7 @@ import { FoodSettingsCard } from './food-settings';
 import { LevelCard } from './level-card';
 import { MeasurementsCard } from './measurements-card';
 import { PhotosCard } from './photos-card';
+import { RemindersCard } from './reminders-card';
 import { WeightCard } from './weight-card';
 
 /** Account, body (weight, measurements, photos), food settings and diagnostics. Awards open from here. */
@@ -27,6 +28,7 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
       <WeightCard />
       <MeasurementsCard />
       <PhotosCard />
+      <RemindersCard />
       <FoodSettingsCard />
       <Diagnostics />
       <Button variant="danger" onClick={signOut} disabled={busy}>

@@ -5,6 +5,7 @@ export * from './body';
 export * from './daily';
 export * from './exercises';
 export * from './programs';
+export * from './push';
 export * from './records';
 export * from './routines';
 export * from './sessions';

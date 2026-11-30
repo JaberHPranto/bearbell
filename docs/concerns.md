@@ -60,7 +60,6 @@ becomes noticeable.
 | Estimated 1RM is Epley (weight × (1 + reps/30)) and only for 1–12 reps; heavier-than-ever sets count even at 1 rep                             | `src/domain/records.ts`                | Brzycki, or a different rep cap          |
 | The first time an exercise is logged is a baseline, never a PR; so is the first time at a new weight for "most reps"                           | `detectRecords`                        | Celebrate firsts                         |
 | Energy, sleep and soreness are three-step taps (low / ok / high), not 1–5                                                                      | `DailyCheckIn`                         | Five steps                               |
-| The morning food check-in time is stored but nothing reminds you yet; the question just waits on Today                                         | settings                               | Push reminder (needs notifications)      |
 | A planned treat is neutral: not clean, not junk                                                                                                | `countsAsClean`                        | Count as junk                            |
 | Machine setups are per exercise, not per gym                                                                                                   | `exercise_setups`                      | Add `gym_id` if a second gym appears     |
 | Pool items can't be reordered in the editor (order only matters for topping up to the minimum)                                                 | routine editor                         | Add up/down like slots                   |
@@ -109,6 +108,23 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - A goal week is judged on the workouts on this phone (last 12 weeks), which is always enough
   because the bonus is written the moment the goal is reached.
 
+### Reminders (Web Push)
+
+- Set-up is manual and one-off (steps in architecture.md, "Reminders"); until the VAPID key is in
+  Cloudflare the Profile card says reminders aren't set up, and until the secrets and function
+  are deployed nothing is sent. The cron job quietly does nothing while its Vault secrets are
+  missing (a notice in the database log says so).
+- The job runs every 15 minutes, so a reminder lands within 15 minutes after its time. A reminder
+  is sent once per kind per day (the `push_log` table), even if the job runs twice.
+- Training reminders go out Mon–Fri only, skip a day already trained and a week already won.
+  When a streak is at risk (the goal can't be reached on weekdays alone) one streak alert replaces
+  the plain reminder. The food question goes out any day, if yesterday is unanswered.
+- Reminder times are Dhaka time, like everything else. A subscription the push service reports
+  gone (404/410) is deleted by the function.
+- The weekly "alert" is evaluated from what has synced: a workout finished offline and not yet
+  uploaded can still get a reminder that day.
+- The rest-timer alarm while the phone is locked is still not solved by this (see above).
+
 ### Awards
 
 - Medals: gold is a distinct metal colour, not honey (honey stays for XP, records and today).
@@ -139,6 +155,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ## Not yet verified on a real device
 
+- [ ] Push reminders on the S24: permission prompt, a real notification, tap opens the app
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome
 - [ ] Offline workout at the gym, then sync when back online
 - [ ] Camera/gallery picker and photo upload on the S24 over mobile data

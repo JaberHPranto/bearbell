@@ -40,6 +40,10 @@ export const settings = pgTable(
       .$type<number[]>()
       .notNull()
       .default(sql.raw(`'${JSON.stringify(DEFAULT_PLATES_KG)}'::jsonb`)),
+    /** Which reminders to send (they only go out once notifications are switched on). */
+    remindTraining: boolean('remind_training').notNull().default(true),
+    remindStreak: boolean('remind_streak').notNull().default(true),
+    remindFood: boolean('remind_food').notNull().default(true),
     foodCheckinTime: time('food_checkin_time').notNull().default('08:00'),
     /** Weekends open the food check-in with "planned treat" preselected. */
     weekendFoodDefault: boolean('weekend_food_default').notNull().default(true),

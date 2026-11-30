@@ -56,6 +56,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Push and notification-click handlers for the reminders (the generated worker can't hold them).
+        importScripts: ['push-sw.js'],
         // App shell and fonts are precached; Kuma art is cached on first use.
         globPatterns: ['**/*.{js,css,html,woff2}'],
         // Only precache the Latin font subsets; other scripts load on demand if ever needed.

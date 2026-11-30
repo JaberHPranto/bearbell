@@ -1,0 +1,173 @@
+// Scheduled every 15 minutes by pg_cron (see the m5_push_jobs migration). Works out which
+// reminders are due for each user who switched notifications on, and sends them as Web Push.
+// Not called from the app: the caller proves itself with the CRON_SECRET header, so the gateway's
+// JWT check is off for this function (supabase/config.jsonc).
+//
+// Function secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:…), CRON_SECRET.
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+
+import { currentStreak, dueReminders } from '@shared/reminders.ts';
+import { createClient } from '@supabase/supabase-js';
+import webpush from 'web-push';
+
+const WINDOW_MINUTES = 15;
+const TIME_ZONE = 'Asia/Dhaka';
+
+const need = (name: string): string => {
+  const value = Deno.env.get(name);
+  if (!value) throw new Error(`Missing function secret ${name}`);
+  return value;
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+const addDays = (iso: string, days: number): string =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
+/** Dhaka's calendar day, weekday (1 = Monday) and minutes since midnight. */
+function localClock(now: Date) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: TIME_ZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(now)
+      .map((p) => [p.type, p.value]),
+  );
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  const weekday = ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  return { date, weekday, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  if (req.headers.get('x-cron-secret') !== need('CRON_SECRET'))
+    return json({ error: 'forbidden' }, 403);
+
+  webpush.setVapidDetails(
+    need('VAPID_SUBJECT'),
+    need('VAPID_PUBLIC_KEY'),
+    need('VAPID_PRIVATE_KEY'),
+  );
+  const db = createClient(need('SUPABASE_URL'), need('SUPABASE_SERVICE_ROLE_KEY'), {
+    auth: { persistSession: false },
+  });
+
+  const clock = localClock(new Date());
+  const monday = addDays(clock.date, -(clock.weekday - 1));
+  const sunday = addDays(monday, 6);
+  const yesterday = addDays(clock.date, -1);
+
+  const { data: subs, error } = await db.from('push_subscriptions').select('*');
+  if (error) return json({ error: error.message }, 500);
+  const userIds = [...new Set((subs ?? []).map((s) => s.user_id as string))];
+  if (userIds.length === 0) return json({ sent: 0 });
+
+  const [settings, weeks, programs, sessions, goalEvents, food] = await Promise.all([
+    db.from('settings').select('*').in('user_id', userIds).is('deleted_at', null),
+    db
+      .from('program_weeks')
+      .select('user_id, goal, client_updated_at')
+      .in('user_id', userIds)
+      .eq('week_start', monday)
+      .is('deleted_at', null),
+    db
+      .from('programs')
+      .select('user_id, days_per_week')
+      .in('user_id', userIds)
+      .eq('is_active', true)
+      .is('deleted_at', null),
+    db
+      .from('sessions')
+      .select('user_id, training_date')
+      .in('user_id', userIds)
+      .eq('status', 'finished')
+      .gte('training_date', monday)
+      .lte('training_date', sunday)
+      .is('deleted_at', null),
+    db
+      .from('xp_events')
+      .select('user_id, ref_id')
+      .in('user_id', userIds)
+      .eq('source', 'goal_week')
+      .is('deleted_at', null),
+    db
+      .from('food_logs')
+      .select('user_id')
+      .in('user_id', userIds)
+      .eq('date', yesterday)
+      .is('deleted_at', null),
+  ]);
+
+  let sent = 0;
+  for (const userId of userIds) {
+    const mine = <T extends { user_id: string }>(rows: T[] | null) =>
+      (rows ?? []).filter((r) => r.user_id === userId);
+    const s = mine(settings.data)[0];
+    if (!s) continue;
+    const week = mine(weeks.data).sort((a, b) =>
+      b.client_updated_at.localeCompare(a.client_updated_at),
+    )[0];
+    const goal = week?.goal ?? mine(programs.data)[0]?.days_per_week ?? null;
+    const trainedDates = new Set(mine(sessions.data).map((x) => x.training_date as string));
+
+    const due = dueReminders({
+      weekday: clock.weekday,
+      minutes: clock.minutes,
+      windowMinutes: WINDOW_MINUTES,
+      settings: {
+        reminderTime: s.reminder_time,
+        foodCheckinTime: s.food_checkin_time,
+        remindTraining: s.remind_training,
+        remindStreak: s.remind_streak,
+        remindFood: s.remind_food,
+      },
+      facts: {
+        trainedToday: trainedDates.has(clock.date),
+        trainedDays: trainedDates.size,
+        goal,
+        streak: currentStreak(
+          mine(goalEvents.data).map((e) => e.ref_id as string),
+          monday,
+        ),
+        yesterdayFoodAnswered: mine(food.data).length > 0,
+      },
+    });
+
+    for (const reminder of due) {
+      // One per kind per day: if the log row already exists, a run already sent it.
+      const { error: logError } = await db
+        .from('push_log')
+        .insert({ user_id: userId, kind: reminder.kind, day: clock.date });
+      if (logError) continue;
+      const payload = JSON.stringify({
+        title: reminder.title,
+        body: reminder.body,
+        tag: reminder.kind,
+        url: reminder.url,
+      });
+      for (const sub of (subs ?? []).filter((x) => x.user_id === userId)) {
+        try {
+          await webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            payload,
+            { TTL: 3600 },
+          );
+          sent += 1;
+        } catch (e) {
+          // 404 and 410 mean the browser dropped the subscription: stop sending to it.
+          const status = (e as { statusCode?: number }).statusCode;
+          if (status === 404 || status === 410)
+            await db.from('push_subscriptions').delete().eq('id', sub.id);
+        }
+      }
+    }
+  }
+  return json({ sent });
+});

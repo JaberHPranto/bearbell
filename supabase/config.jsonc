@@ -495,5 +495,11 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // The scheduled reminder function is called by pg_cron with its own secret header, not by a
+  // signed-in user, so the gateway's JWT check is off for it.
+  "functions": {
+    "push": { "verify_jwt": false }
   }
 }

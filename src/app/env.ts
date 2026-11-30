@@ -5,6 +5,8 @@ const envSchema = z.object({
   VITE_SUPABASE_ANON_KEY: z
     .string()
     .min(1, 'Copy the anon key from `pnpm db:start` into .env.local'),
+  /** Public half of the VAPID key pair; without it the reminders card says push isn't set up. */
+  VITE_VAPID_PUBLIC_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);

@@ -1,3 +1,4 @@
+import { goalAtRisk as goalAtRiskOn, weekdaysLeft as weekdaysLeftFrom } from '@shared/reminders.ts';
 import { type IsoDate, weekday } from './time';
 
 /** The short phrases Kuma's stickers carry (requirements section 8). */
@@ -16,18 +17,15 @@ export type KumaMood = {
 };
 
 /** Training days still ahead this week, today included: Mon–Fri only (weekends are home days). */
-export function weekdaysLeft(today: IsoDate): number {
-  return Math.max(0, 6 - weekday(today));
-}
+export const weekdaysLeft = (today: IsoDate): number => weekdaysLeftFrom(weekday(today));
 
 /**
  * The goal is at risk when it can no longer be reached on weekdays alone: more days still
- * needed than weekdays left. It is only a nudge; a weekend session still counts.
+ * needed than weekdays left. It is only a nudge; a weekend session still counts. The same rule
+ * decides the streak alert push (shared/reminders.ts).
  */
-export function goalAtRisk(goal: number, trainedDays: number, today: IsoDate): boolean {
-  const needed = goal - trainedDays;
-  return needed > 0 && needed > weekdaysLeft(today);
-}
+export const goalAtRisk = (goal: number, trainedDays: number, today: IsoDate): boolean =>
+  goalAtRiskOn(goal, trainedDays, weekday(today));
 
 export type MoodContext = {
   today: IsoDate;

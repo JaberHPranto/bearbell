@@ -228,3 +228,18 @@ Guardrails as in the requirements (section 6).
 ## Body data (M4.3)
 
 `src/data/body.ts` upserts weights and measurements by date. `src/data/photos.ts` stores the compressed JPEG in the local-only Dexie table `photoBlobs` (v5), creates a synced `progress_photos` row with `uploaded_at` null, and `uploadPendingPhotos` sends it to the `progress-photos` bucket and then sets `uploaded_at`. `PhotoUploader` (mounted in `_app.tsx`) retries on sync idle and when back online. `src/domain/body.ts` holds the pure rules (parsing, trend, latest measurements, photo path, before/now pair).
+
+## Reminders (Web Push)
+
+- **Rules** live in `shared/reminders.ts` (pure, tested), so the phone (Kuma's "at risk" mood) and the server agree: `dueReminders` takes the Dhaka clock, the settings and a few facts (trained today, days trained this week, goal, streak, yesterday's food answered) and returns what to send. Training and streak alerts share the reminder time and one slot a day; the streak alert wins when a streak is at risk.
+- **Schedule:** `pg_cron` runs `private.invoke_push()` every 15 minutes. It reads the function URL and a shared secret from Vault and calls the `push` Edge Function through `pg_net`. The function (service role, `verify_jwt` off, checks the `x-cron-secret` header) loads the subscribed users' settings, this week's sessions, goal weeks and yesterday's food log, sends with `web-push`, records each send in `push_log` (one per user, kind and day) and deletes subscriptions the push service reports gone.
+- **Phone:** the Profile card asks for notification permission, subscribes with the public VAPID key and stores the subscription in `push_subscriptions` (owner-only, not synced). `public/push-sw.js` is imported into the generated service worker and shows the notification and opens the app on tap.
+
+**One-off set-up (manual)**
+
+1. Generate a key pair: `npx web-push generate-vapid-keys`.
+2. Function secrets: `supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:you@example.com CRON_SECRET=<a long random string>`.
+3. Deploy: `pnpm functions:deploy` (the `push` function has `verify_jwt` off in `supabase/config.jsonc`; if the deploy ignores that, add `--no-verify-jwt` for `push`).
+4. Run `pnpm db:push` (the m5_push_jobs migration creates the extensions and the job), then once in the SQL editor: `select vault.create_secret('https://<project>.supabase.co/functions/v1/push', 'push_function_url');` and `select vault.create_secret('<the same CRON_SECRET>', 'push_cron_secret');`.
+5. Put the public key in Cloudflare as `VITE_VAPID_PUBLIC_KEY` and redeploy the app. Check the job with `select * from cron.job;`, and its runs with `select * from cron.job_run_details order by start_time desc limit 5;`.
+6. On the phone: open Bearbell from the home screen, Profile › Reminders › Turn on.
