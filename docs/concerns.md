@@ -85,8 +85,17 @@ second one is ever used, the app should merge on that error.
 A settings row made on the phone before the M4 migration lacks the food fields until it is next
 changed. Code reads them with defaults. Not an issue for a fresh database.
 
+### Progress photos
+
+Photos are scaled to 1600 px JPEG on the phone, kept locally, and uploaded to the private bucket
+when online (on sync idle, on reconnect, and right after adding). A photo taken on this phone is
+shown from the local copy; one from another phone through a 5-minute signed link. If a delete
+happens offline the file stays in Storage until the next delete attempt (best effort, no retry).
+Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and kind).
+
 ## Not yet verified on a real device
 
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome
 - [ ] Offline workout at the gym, then sync when back online
+- [ ] Camera/gallery picker and photo upload on the S24 over mobile data
 - [ ] Installed PWA: update prompt and reopening mid-workout after Chrome is killed

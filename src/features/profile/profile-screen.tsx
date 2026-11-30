@@ -4,8 +4,11 @@ import { Card } from '@/ui/card';
 import { Kuma } from '@/ui/kuma';
 import { Diagnostics } from './diagnostics';
 import { FoodSettingsCard } from './food-settings';
+import { MeasurementsCard } from './measurements-card';
+import { PhotosCard } from './photos-card';
+import { WeightCard } from './weight-card';
 
-/** M1: account and diagnostics. Body, awards and settings arrive in later milestones. */
+/** Account, body (weight, measurements, photos), food settings and diagnostics. Awards arrive in M5. */
 export function ProfileScreen({ email }: { email: string | undefined }) {
   const { signOut, busy } = useSignOut();
   return (
@@ -17,6 +20,9 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
           <p className="truncate text-sm font-bold text-muted">{email}</p>
         </div>
       </Card>
+      <WeightCard />
+      <MeasurementsCard />
+      <PhotosCard />
       <FoodSettingsCard />
       <Diagnostics />
       <Button variant="danger" onClick={signOut} disabled={busy}>

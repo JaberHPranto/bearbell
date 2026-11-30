@@ -11,6 +11,9 @@ export type OutboxEntry = {
   queuedAt: string;
 };
 
+/** A progress photo's file kept on this phone until (and after) it has been uploaded. */
+export type PhotoBlob = { id: string; blob: Blob };
+
 export type MetaEntry = { key: string; value: unknown };
 
 /** 'active': the workout in progress. 'finished': a safety copy kept until its rows have synced. */
@@ -39,6 +42,7 @@ export class BearbellDb extends Dexie {
   bodyWeights!: EntityTable<RowOf<'bodyWeights'>, 'id'>;
   measurements!: EntityTable<RowOf<'measurements'>, 'id'>;
   progressPhotos!: EntityTable<RowOf<'progressPhotos'>, 'id'>;
+  photoBlobs!: EntityTable<PhotoBlob, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   meta!: EntityTable<MetaEntry, 'key'>;
   draft!: EntityTable<DraftRecord, 'key'>;
@@ -76,6 +80,8 @@ export class BearbellDb extends Dexie {
       measurements: 'id, date, kind',
       progressPhotos: 'id, date',
     });
+    // M4: local copies of progress photo files (not synced; Storage holds the real ones).
+    this.version(5).stores({ photoBlobs: 'id' });
   }
 
   /** Typed by the shared sync columns only; used by the sync internals that handle any table. */

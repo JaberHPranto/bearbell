@@ -223,3 +223,7 @@ Guardrails as in the requirements (section 6).
 2. **XP rules:** section 6a.
 3. **Conflicts:** the phone's timestamp decides (section 4).
 4. **Tests:** Vitest for domain and sync only.
+
+## Body data (M4.3)
+
+`src/data/body.ts` upserts weights and measurements by date. `src/data/photos.ts` stores the compressed JPEG in the local-only Dexie table `photoBlobs` (v5), creates a synced `progress_photos` row with `uploaded_at` null, and `uploadPendingPhotos` sends it to the `progress-photos` bucket and then sets `uploaded_at`. `PhotoUploader` (mounted in `_app.tsx`) retries on sync idle and when back online. `src/domain/body.ts` holds the pure rules (parsing, trend, latest measurements, photo path, before/now pair).
