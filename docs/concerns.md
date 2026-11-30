@@ -44,16 +44,30 @@ becomes noticeable.
 
 ## Defaults chosen without a firm decision
 
-| Default                                                                                        | Where                                  | Alternative                            |
-| ---------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------- |
-| New slot range is 2–3 exercises                                                                | `src/data/routines.ts` `addSlot`       | Ask for a range when the slot is added |
-| Exercises added to a pool count as "usual" until the slot's minimum is covered                 | `addToPool`                            | Never usual by default                 |
-| Rest timer is manual; it never starts on its own when a set is ticked                          | `RestBar`                              | Auto-start on tick, as a setting       |
-| Warm-up sets are left out of volume                                                            | `summarise` in `src/domain/workout.ts` | Count everything                       |
-| A blank set ticks with last time's numbers (or the set above)                                  | `toggleSetDone`                        | Require typed numbers                  |
-| Unticked sets are dropped on finish, even if they have numbers                                 | `finishedRows`                         | Ask, or save them as done              |
-| Discarded workouts aren't stored (the `discarded` session status is unused)                    | `workout-store.tsx` `discard`          | Keep them for stats                    |
-| Pool items can't be reordered in the editor (order only matters for topping up to the minimum) | routine editor                         | Add up/down like slots                 |
+| Default                                                                                                                                        | Where                                  | Alternative                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------- |
+| New slot range is 2–3 exercises                                                                                                                | `src/data/routines.ts` `addSlot`       | Ask for a range when the slot is added   |
+| Exercises added to a pool count as "usual" until the slot's minimum is covered                                                                 | `addToPool`                            | Never usual by default                   |
+| Rest timer is manual; it never starts on its own when a set is ticked                                                                          | `RestBar`                              | Auto-start on tick, as a setting         |
+| Warm-up sets are left out of volume                                                                                                            | `summarise` in `src/domain/workout.ts` | Count everything                         |
+| A blank set ticks with last time's numbers (or the set above)                                                                                  | `toggleSetDone`                        | Require typed numbers                    |
+| Unticked sets are dropped on finish, even if they have numbers                                                                                 | `finishedRows`                         | Ask, or save them as done                |
+| Discarded workouts aren't stored (the `discarded` session status is unused)                                                                    | `workout-store.tsx` `discard`          | Keep them for stats                      |
+| Keeping a swap makes the new exercise the slot's usual pick and demotes the one it replaced (nothing changes if the new one was already usual) | `usualAfterSwap`, `finishWorkout`      | Leave the pool alone; swaps are one-offs |
+| Weekly goal counts distinct training days (two workouts in a day count once)                                                                   | `src/domain/week.ts`                   | Count workouts                           |
+| Seed slot counts and pools are guesses; edit them in Plan                                                                                      | `db/seed/programs.ts`                  | n/a                                      |
+| An add-on chip adds the slot's first usual pick not already in the workout                                                                     | `addonPick`                            | Let the chip open a picker               |
+| Machine setups are per exercise, not per gym                                                                                                   | `exercise_setups`                      | Add `gym_id` if a second gym appears     |
+| Pool items can't be reordered in the editor (order only matters for topping up to the minimum)                                                 | routine editor                         | Add up/down like slots                   |
+
+### Deleting a program after the 90-day purge
+
+`program_weeks` keeps the goal snapshot, so past weeks still know their goal. M5 (habits) must
+read the goal from there, not from the program.
+
+### Smart swap
+
+Swap lists the slot's pool as is. Suggesting the best alternative (machine taken, injury) is M6.
 
 ## Not yet verified on a real device
 

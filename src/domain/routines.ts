@@ -77,6 +77,18 @@ export function startingPicks(slot: SlotRange, pool: readonly PoolItem[]): strin
   return picks.map((p) => p.exerciseId);
 }
 
+/**
+ * The exercise an add-on chip adds: the slot's first usual pick that isn't already in the
+ * workout, else the first of the pool. Null when the pool is empty or all of it is in already.
+ */
+export function addonPick(
+  pool: readonly PoolItem[],
+  inWorkout: ReadonlySet<string>,
+): string | null {
+  const free = ordered(pool).filter((p) => !inWorkout.has(p.exerciseId));
+  return (free.find((p) => p.isUsual) ?? free[0])?.exerciseId ?? null;
+}
+
 export type SlotIssue = 'empty-pool' | 'too-many-usual' | 'pool-too-small';
 
 /** Things worth flagging in the editor; none of them block saving. */

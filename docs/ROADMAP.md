@@ -46,7 +46,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
   - [x] Data: programs, program weeks (program + goal per week), week actions, machine setups; routines belong to a program; your 5-day split and a hidden add-ons program are seeded on first run
 - [x] Flexible week: missed, swap, skip, expiry (domain `week` + tests, built from real weeks); "days since" per muscle group
 - [x] Today screen: Kuma mood, Mon–Sun strip, one-tap start, "do X instead", skip / bring back, weekly goal, days since per muscle group, resume
-- [ ] Machine setups; swaps from pools; add-ons
+- [x] Machine setups (save for next time, or just today); swaps from the slot's pool (until a set is ticked); one-tap add-on chips
 
 ## M3 · Progress
 

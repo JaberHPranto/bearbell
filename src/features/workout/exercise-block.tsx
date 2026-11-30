@@ -2,13 +2,16 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   Cancel01Icon,
+  RepeatIcon,
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { useEffect, useState } from 'react';
 import { newId } from '@/data/ids';
 import type { PreviousPerformance } from '@/data/workouts';
+import { effectiveSetup } from '@/domain/setups';
 import {
   addSet,
+  canSwap,
   type DraftExercise,
   type DraftSet,
   formatKg,
@@ -19,6 +22,7 @@ import {
   parseWeight,
   removeExercise,
   removeSet,
+  type SetupItem,
   setKind,
   setLabels,
   suggestion,
@@ -30,6 +34,8 @@ import { Card } from '@/ui/card';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Sheet } from '@/ui/sheet';
+import { SetupSheet } from './setup-sheet';
+import { SwapSheet } from './swap-sheet';
 import { useWorkout } from './workout-store';
 
 const iconButton =
@@ -48,14 +54,31 @@ type Props = {
   exercise: DraftExercise;
   name: string;
   previous: PreviousPerformance | undefined;
+  /** The setup saved for this exercise, if any. */
+  savedSetup: SetupItem[] | undefined;
+  names: ReadonlyMap<string, string>;
+  /** Exercise ids already in this workout (a swap can't pick one of them). */
+  inWorkout: ReadonlySet<string>;
   isFirst: boolean;
   isLast: boolean;
 };
 
-export function ExerciseBlock({ exercise, name, previous, isFirst, isLast }: Props) {
+export function ExerciseBlock({
+  exercise,
+  name,
+  previous,
+  savedSetup,
+  names,
+  inWorkout,
+  isFirst,
+  isLast,
+}: Props) {
   const update = useWorkout((s) => s.update);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [menuSetId, setMenuSetId] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const [editingSetup, setEditingSetup] = useState(false);
+  const setup = effectiveSetup(exercise.setupToday, savedSetup);
 
   const labels = setLabels(exercise.sets);
   const prevBySet = matchPrevious(exercise.sets, previous?.sets);
@@ -90,6 +113,16 @@ export function ExerciseBlock({ exercise, name, previous, isFirst, isLast }: Pro
               : 'First time'}
           </span>
         </div>
+        {canSwap(exercise) && (
+          <button
+            type="button"
+            className={iconButton}
+            aria-label={`Swap ${name}`}
+            onClick={() => setSwapping(true)}
+          >
+            <Icon icon={RepeatIcon} size={20} />
+          </button>
+        )}
         <button
           type="button"
           className={iconButton}
@@ -112,6 +145,31 @@ export function ExerciseBlock({ exercise, name, previous, isFirst, isLast }: Pro
           <Icon icon={Cancel01Icon} size={18} />
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setEditingSetup(true)}
+        aria-label={setup.length ? `Edit ${name} setup` : `Add ${name} setup`}
+        className={cn(
+          'flex min-h-11 flex-wrap items-center gap-1.5 rounded-tile px-2 py-1.5 text-left active:bg-sub',
+          setup.length ? 'bg-sub' : 'border border-dashed border-line',
+        )}
+      >
+        {setup.length === 0 ? (
+          <span className="text-sm font-bold text-muted">+ Machine setup</span>
+        ) : (
+          setup.map((item) => (
+            <span key={item.label} className="text-sm font-extrabold">
+              <span className="text-muted">{item.label}</span> {item.value}
+            </span>
+          ))
+        )}
+        {exercise.setupToday && (
+          <span className="ml-auto text-[11px] font-extrabold tracking-wide text-ember-ink uppercase">
+            Today
+          </span>
+        )}
+      </button>
 
       <div
         className={cn(GRID, 'px-0.5 text-[11px] font-extrabold tracking-wide text-muted uppercase')}
@@ -166,6 +224,22 @@ export function ExerciseBlock({ exercise, name, previous, isFirst, isLast }: Pro
           + Warm-up
         </Button>
       </div>
+
+      <SwapSheet
+        exercise={exercise}
+        name={name}
+        names={names}
+        inWorkout={inWorkout}
+        open={swapping}
+        onOpenChange={setSwapping}
+      />
+      <SetupSheet
+        exercise={exercise}
+        name={name}
+        current={setup}
+        open={editingSetup}
+        onOpenChange={setEditingSetup}
+      />
 
       <Sheet
         open={!!menuSet}

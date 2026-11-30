@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addSet,
   adjustRest,
+  canSwap,
   clock,
   finishedRows,
   matchPrevious,
@@ -14,12 +15,15 @@ import {
   setKind,
   setKindsOf,
   setLabels,
+  setSetupToday,
   startRest,
   stopRest,
   suggestion,
   summarise,
+  swapExercise,
   toggleSetDone,
   updateSet,
+  usualAfterSwap,
   type WorkoutDraft,
 } from './workout';
 
@@ -247,5 +251,90 @@ describe('finishing', () => {
       'bench',
     ]);
     expect(moveExercise(d, ex(d, 0).id, -1)).toBe(d);
+  });
+});
+
+describe('swapping from the pool', () => {
+  const tick = (d: WorkoutDraft, i: number) => {
+    const r = toggleSetDone(d, ex(d, i).id, ex(d, i).sets[0]?.id ?? '', T0, [
+      prev('working', 60, 8),
+    ]);
+    if (!r.ok) throw new Error('could not tick');
+    return r.draft;
+  };
+
+  it("replaces the exercise in place, with the new exercise's set shape", () => {
+    const d = draftWith();
+    const swapped = swapExercise(d, ex(d, 0).id, 'incline', ['warmup', 'working'], ids());
+    expect(ex(swapped, 0)).toMatchObject({
+      id: ex(d, 0).id,
+      exerciseId: 'incline',
+      slotId: 'slot-chest',
+      swappedFromExerciseId: 'bench',
+    });
+    expect(ex(swapped, 0).sets.map((s) => s.kind)).toEqual(['warmup', 'working']);
+    expect(ex(swapped, 1).exerciseId).toBe('curl');
+  });
+
+  it('keeps the first original through repeated swaps, and swapping back clears it', () => {
+    const d = draftWith();
+    const a = swapExercise(d, ex(d, 0).id, 'incline', undefined, ids());
+    const b = swapExercise(a, ex(a, 0).id, 'dips', undefined, ids());
+    expect(ex(b, 0).swappedFromExerciseId).toBe('bench');
+    const back = swapExercise(b, ex(b, 0).id, 'bench', undefined, ids());
+    expect(ex(back, 0).swappedFromExerciseId).toBeNull();
+  });
+
+  it('is refused once a set is ticked, for add-ons, and for exercises already in the workout', () => {
+    const d = draftWith();
+    expect(canSwap(ex(d, 0))).toBe(true);
+    expect(canSwap(ex(d, 1))).toBe(false);
+    expect(swapExercise(d, ex(d, 1).id, 'x', undefined, ids())).toBe(d);
+    expect(swapExercise(d, ex(d, 0).id, 'curl', undefined, ids())).toBe(d);
+    const started = tick(d, 0);
+    expect(canSwap(ex(started, 0))).toBe(false);
+    expect(swapExercise(started, ex(started, 0).id, 'incline', undefined, ids())).toBe(started);
+  });
+
+  it('is written to the finished rows', () => {
+    const d = draftWith();
+    const swapped = tick(swapExercise(d, ex(d, 0).id, 'incline', undefined, ids()), 0);
+    const rows = finishedRows(swapped, new Date(T0.getTime() + 60_000), '2026-11-30');
+    expect(rows?.exercises[0]).toMatchObject({
+      exerciseId: 'incline',
+      swappedFromExerciseId: 'bench',
+    });
+  });
+
+  it('today-only setup lives on the exercise and is cleared by a swap', () => {
+    const d = draftWith();
+    const withSetup = setSetupToday(d, ex(d, 0).id, [{ label: 'Seat', value: '5' }]);
+    expect(ex(withSetup, 0).setupToday).toEqual([{ label: 'Seat', value: '5' }]);
+    const swapped = swapExercise(withSetup, ex(d, 0).id, 'incline', undefined, ids());
+    expect(ex(swapped, 0).setupToday).toBeNull();
+  });
+});
+
+describe('usual picks after a swap', () => {
+  const pool = [
+    { id: 'p1', exerciseId: 'bench', isUsual: true },
+    { id: 'p2', exerciseId: 'incline', isUsual: false },
+    { id: 'p3', exerciseId: 'dips', isUsual: true },
+  ];
+
+  it('the chosen one becomes usual and the replaced one stops being usual', () => {
+    expect(usualAfterSwap(pool, 'bench', 'incline')).toEqual([
+      { id: 'p2', exerciseId: 'incline', isUsual: true },
+      { id: 'p1', exerciseId: 'bench', isUsual: false },
+    ]);
+  });
+
+  it('changes nothing when the chosen one was already usual', () => {
+    expect(usualAfterSwap(pool, 'bench', 'dips')).toEqual([]);
+  });
+
+  it('changes nothing when either is not in the pool', () => {
+    expect(usualAfterSwap(pool, 'bench', 'nope')).toEqual([]);
+    expect(usualAfterSwap(pool, 'nope', 'incline')).toEqual([]);
   });
 });

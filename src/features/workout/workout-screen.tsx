@@ -9,8 +9,11 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { newId } from '@/data/ids';
+import { usePrograms } from '@/data/programs';
+import { useSetups } from '@/data/setups';
 import { useStore } from '@/data/store-context';
-import { addOnExercises, usePrevious } from '@/data/workouts';
+import { addOnExercises, useAddonChips, usePrevious } from '@/data/workouts';
+import { addonPick } from '@/domain/routines';
 import {
   addExercises,
   adjustRest,
@@ -29,6 +32,7 @@ import { TextField } from '@/ui/field';
 import { Icon } from '@/ui/icon';
 import { Sheet } from '@/ui/sheet';
 import { ExercisePickerSheet } from '../exercises/exercise-picker-sheet';
+import { MUSCLE_LABEL } from '../exercises/labels';
 import { primeAudio } from './alerts';
 import { ExerciseBlock } from './exercise-block';
 import { useNow } from './use-now';
@@ -46,8 +50,14 @@ export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
     draft.exercises.map((e) => e.exerciseId),
     draft.sessionId,
   );
+  const setups = useSetups();
   const [picking, setPicking] = useState(false);
   const [finishing, setFinishing] = useState(false);
+
+  const inWorkout = useMemo(
+    () => new Set(draft.exercises.map((e) => e.exerciseId)),
+    [draft.exercises],
+  );
 
   useWakeLock(true);
 
@@ -97,10 +107,15 @@ export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
             exercise={exercise}
             name={names.get(exercise.exerciseId) ?? 'Exercise'}
             previous={previous?.get(exercise.exerciseId)}
+            savedSetup={setups?.get(exercise.exerciseId)}
+            names={names}
+            inWorkout={inWorkout}
             isFirst={i === 0}
             isLast={i === draft.exercises.length - 1}
           />
         ))}
+
+        <AddonChips draft={draft} names={names} inWorkout={inWorkout} />
 
         <Button variant="soft" onClick={() => setPicking(true)}>
           <Icon icon={Add01Icon} size={20} strokeWidth={2.4} />
@@ -119,12 +134,67 @@ export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
         title="Add exercises"
         alreadyIn={new Set(draft.exercises.map((e) => e.exerciseId))}
         onAdd={async (ids) => {
-          const items = await addOnExercises(store, ids, draft.sessionId);
+          const items = await addOnExercises(
+            store,
+            ids.map((exerciseId) => ({ exerciseId, slotId: null })),
+            draft.sessionId,
+          );
           update((d) => addExercises(d, items, newId));
         }}
       />
       <FinishSheet draft={draft} open={finishing} onOpenChange={setFinishing} />
     </>
+  );
+}
+
+/** One tap adds the add-on (shrugs, abs, forearms…) with the slot's usual pick. */
+function AddonChips({
+  draft,
+  names,
+  inWorkout,
+}: {
+  draft: WorkoutDraft;
+  names: ReadonlyMap<string, string>;
+  inWorkout: ReadonlySet<string>;
+}) {
+  const store = useStore();
+  const update = useWorkout((s) => s.update);
+  const chips = useAddonChips(usePrograms()?.addons?.id);
+  if (!chips || chips.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="px-1 text-xs font-extrabold tracking-wide text-muted uppercase">Add-ons</h2>
+      <div className="flex flex-wrap gap-2">
+        {chips.map((chip) => {
+          const added = draft.exercises.some((e) => e.isAddon && e.slotId === chip.slotId);
+          const pick = addonPick(chip.pool, inWorkout);
+          const label = chip.label || MUSCLE_LABEL[chip.muscle];
+          return (
+            <button
+              key={chip.slotId}
+              type="button"
+              disabled={added || !pick || !names.has(pick)}
+              aria-label={
+                added ? `${label} added` : `Add ${label}${pick ? `: ${names.get(pick)}` : ''}`
+              }
+              onClick={async () => {
+                if (!pick) return;
+                const items = await addOnExercises(
+                  store,
+                  [{ exerciseId: pick, slotId: chip.slotId }],
+                  draft.sessionId,
+                );
+                update((d) => addExercises(d, items, newId));
+              }}
+              className="flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 font-extrabold active:bg-sub disabled:opacity-50"
+            >
+              {added ? '✓' : '+'} {label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

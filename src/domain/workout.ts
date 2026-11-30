@@ -13,11 +13,18 @@ export type DraftSet = {
   doneAt: string | null;
 };
 
+/** One machine setting, e.g. "Seat" → "4". */
+export type SetupItem = { label: string; value: string };
+
 export type DraftExercise = {
   id: string;
   exerciseId: string;
   slotId: string | null;
   isAddon: boolean;
+  /** Set when this was swapped for another exercise from its slot's pool: the one it replaced. */
+  swappedFromExerciseId: string | null;
+  /** Machine setup for today only; null means use the saved one. */
+  setupToday: SetupItem[] | null;
   sets: DraftSet[];
 };
 
@@ -83,6 +90,8 @@ function newExercise(e: StartingExercise, newId: NewId): DraftExercise {
     exerciseId: e.exerciseId,
     slotId: e.slotId,
     isAddon: e.isAddon,
+    swappedFromExerciseId: null,
+    setupToday: null,
     sets: sortSets(kinds.map((kind) => emptySet(kind, newId))),
   };
 }
@@ -123,6 +132,66 @@ export function moveExercise(draft: WorkoutDraft, id: string, by: -1 | 1): Worko
   if (!item) return draft;
   exercises.splice(to, 0, item);
   return { ...draft, exercises };
+}
+
+/** A slot exercise can be swapped for another from its pool until a set has been ticked. */
+export function canSwap(e: DraftExercise): boolean {
+  return e.slotId !== null && !e.isAddon && !e.sets.some((s) => s.doneAt);
+}
+
+/**
+ * Replaces an exercise with another from the same slot's pool. The block keeps its place;
+ * its sets start over in the shape of the new exercise's last session. Swapping back to the
+ * original clears the swap. Unchanged when the exercise can't be swapped.
+ */
+export function swapExercise(
+  draft: WorkoutDraft,
+  id: string,
+  toExerciseId: string,
+  setKinds: readonly SetKind[] | undefined,
+  newId: NewId,
+): WorkoutDraft {
+  const current = draft.exercises.find((e) => e.id === id);
+  if (!current || !canSwap(current) || current.exerciseId === toExerciseId) return draft;
+  if (draft.exercises.some((e) => e.exerciseId === toExerciseId)) return draft;
+  const original = current.swappedFromExerciseId ?? current.exerciseId;
+  const fresh = newExercise(
+    { exerciseId: toExerciseId, slotId: current.slotId, isAddon: false, setKinds },
+    newId,
+  );
+  return mapExercise(draft, id, () => ({
+    ...fresh,
+    id: current.id,
+    swappedFromExerciseId: original === toExerciseId ? null : original,
+  }));
+}
+
+/** Machine setup for today only. An empty list clears it back to the saved setup. */
+export function setSetupToday(
+  draft: WorkoutDraft,
+  id: string,
+  items: SetupItem[] | null,
+): WorkoutDraft {
+  return mapExercise(draft, id, (e) => ({ ...e, setupToday: items }));
+}
+
+type PoolRow = { id: string; exerciseId: string; isUsual: boolean };
+
+/**
+ * After a swap is kept, the exercise you picked becomes the slot's usual one and the one it
+ * replaced goes back to "others", so next week starts with what you actually did. Returns the
+ * pool rows to change; nothing when the new one was already usual (the usual count must not
+ * shrink).
+ */
+export function usualAfterSwap<P extends PoolRow>(
+  pool: readonly P[],
+  fromExerciseId: string,
+  toExerciseId: string,
+): P[] {
+  const to = pool.find((p) => p.exerciseId === toExerciseId);
+  const from = pool.find((p) => p.exerciseId === fromExerciseId);
+  if (!to || !from || to.isUsual) return [];
+  return [{ ...to, isUsual: true }, ...(from.isUsual ? [{ ...from, isUsual: false }] : [])];
 }
 
 // ── Sets ─────────────────────────────────────────────────────────────────────────────────
@@ -417,7 +486,7 @@ export function finishedRows(
       sessionId: draft.sessionId,
       exerciseId: e.exerciseId,
       slotId: e.slotId,
-      swappedFromExerciseId: null,
+      swappedFromExerciseId: e.swappedFromExerciseId,
       isAddon: e.isAddon,
       position,
     })),

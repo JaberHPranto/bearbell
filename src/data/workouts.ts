@@ -1,4 +1,4 @@
-import { SET_KINDS } from '@shared/vocab.ts';
+import { type Muscle, SET_KINDS } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
 import { ordered, startingPicks } from '@/domain/routines';
@@ -8,12 +8,14 @@ import {
   type PreviousSet,
   type StartingExercise,
   setKindsOf,
+  usualAfterSwap,
   type WorkoutDraft,
 } from '@/domain/workout';
 import type { BearbellDb } from './db';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { saveOp } from './sync/local-writes';
+import type { RowOf } from './sync/tables';
 
 // ── The draft on disk ────────────────────────────────────────────────────────────────────
 
@@ -29,6 +31,12 @@ const draftSchema = z.object({
       exerciseId: z.string(),
       slotId: z.string().nullable(),
       isAddon: z.boolean(),
+      // Added later; drafts saved before have neither.
+      swappedFromExerciseId: z.string().nullable().default(null),
+      setupToday: z
+        .array(z.object({ label: z.string(), value: z.string() }))
+        .nullable()
+        .default(null),
       sets: z.array(
         z.object({
           id: z.string(),
@@ -81,10 +89,12 @@ export async function finishWorkout(
 ): Promise<'saved' | 'empty'> {
   const rows = finishedRows(draft, endedAt, trainingDate(new Date(draft.startedAt)));
   if (!rows) return 'empty';
+  const usual = await usualMoves(store.db, rows.exercises);
   await store.commit([
     saveOp('sessions', [rows.session]),
     saveOp('sessionExercises', rows.exercises),
     saveOp('sets', rows.sets),
+    ...(usual.length ? [saveOp('slotPoolItems', usual)] : []),
   ]);
   const rowIds = [
     rows.session.id,
@@ -101,6 +111,36 @@ export async function finishWorkout(
     await db.draft.delete('active');
   });
   return 'saved';
+}
+
+/**
+ * Pool changes that come with kept swaps: what you swapped to becomes the slot's usual pick.
+ * Applied swap by swap on a working copy, so two swaps in one slot compose.
+ */
+async function usualMoves(
+  db: BearbellDb,
+  exercises: { exerciseId: string; slotId: string | null; swappedFromExerciseId: string | null }[],
+): Promise<RowOf<'slotPoolItems'>[]> {
+  const swaps = exercises.filter((e) => e.slotId && e.swappedFromExerciseId);
+  if (swaps.length === 0) return [];
+  const slotIds = [...new Set(swaps.map((e) => e.slotId as string))];
+  const pool = (await db.slotPoolItems.where('slotId').anyOf(slotIds).toArray()).filter(
+    (p) => p.deletedAt === null,
+  );
+  const changed = new Map<string, RowOf<'slotPoolItems'>>();
+  for (const swap of swaps) {
+    const inSlot = pool.filter((p) => p.slotId === swap.slotId);
+    for (const row of usualAfterSwap(
+      inSlot,
+      swap.swappedFromExerciseId as string,
+      swap.exerciseId,
+    )) {
+      const at = pool.findIndex((p) => p.id === row.id);
+      pool[at] = row;
+      changed.set(row.id, row);
+    }
+  }
+  return [...changed.values()];
 }
 
 /** Drops the finished safety copy once none of its rows is waiting in the outbox. */
@@ -224,14 +264,62 @@ export async function planFromRoutine(store: UserStore, routineId: string): Prom
 /** Exercises added during a workout: shaped like last time, marked as add-ons. */
 export async function addOnExercises(
   store: UserStore,
-  exerciseIds: string[],
+  items: { exerciseId: string; slotId: string | null }[],
   sessionId: string,
 ): Promise<StartingExercise[]> {
-  const previous = await loadPrevious(store.db, exerciseIds, sessionId);
-  return exerciseIds.map((exerciseId) => ({
+  const previous = await loadPrevious(
+    store.db,
+    items.map((i) => i.exerciseId),
+    sessionId,
+  );
+  return items.map(({ exerciseId, slotId }) => ({
     exerciseId,
-    slotId: null,
+    slotId,
     isAddon: true,
     setKinds: setKindsOf(previous.get(exerciseId)?.sets),
   }));
+}
+
+/** The set shape to start a swapped-in exercise with: how it went last time. */
+export async function setShapeFor(store: UserStore, exerciseId: string, sessionId: string) {
+  const previous = await loadPrevious(store.db, [exerciseId], sessionId);
+  return setKindsOf(previous.get(exerciseId)?.sets);
+}
+
+// ── Pools and add-ons for the workout screen ─────────────────────────────────────────────
+
+/** A slot's live pool, usual picks first, for the swap list. */
+export function useSlotPool(slotId: string | null): PoolRow[] | undefined {
+  const { db } = useStore();
+  return useLiveQuery(async () => {
+    if (!slotId) return [];
+    const items = ordered(await db.slotPoolItems.where('slotId').equals(slotId).toArray());
+    return [...items.filter((i) => i.isUsual), ...items.filter((i) => !i.isUsual)];
+  }, [db, slotId]);
+}
+type PoolRow = RowOf<'slotPoolItems'>;
+
+export type AddonChip = { slotId: string; label: string | null; muscle: Muscle; pool: PoolRow[] };
+
+/** The add-ons routine's slots with their pools: one chip each at the bottom of a workout. */
+export function useAddonChips(addonsProgramId: string | undefined): AddonChip[] | undefined {
+  const { db } = useStore();
+  return useLiveQuery(async () => {
+    if (!addonsProgramId) return [];
+    const routine = ordered(
+      await db.routines.where('programId').equals(addonsProgramId).toArray(),
+    )[0];
+    if (!routine) return [];
+    const slots = ordered(await db.routineSlots.where('routineId').equals(routine.id).toArray());
+    const items = await db.slotPoolItems
+      .where('slotId')
+      .anyOf(slots.map((s) => s.id))
+      .toArray();
+    return slots.map((slot) => ({
+      slotId: slot.id,
+      label: slot.label,
+      muscle: slot.muscle,
+      pool: ordered(items.filter((i) => i.slotId === slot.id)),
+    }));
+  }, [db, addonsProgramId]);
 }

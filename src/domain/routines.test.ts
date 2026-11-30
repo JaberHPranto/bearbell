@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addonPick,
   groupOf,
   move,
   nextPosition,
@@ -130,5 +131,24 @@ describe('labels', () => {
     expect(weekdayShort(1)).toBe('Mon');
     expect(weekdayShort(7)).toBe('Sun');
     expect(weekdayShort(null)).toBeNull();
+  });
+});
+
+describe('addonPick', () => {
+  it('takes the first usual pick that is not in the workout yet', () => {
+    const pool = [item('a', 0), item('b', 1, true), item('c', 2, true)];
+    expect(addonPick(pool, new Set())).toBe('ex-b');
+    expect(addonPick(pool, new Set(['ex-b']))).toBe('ex-c');
+  });
+
+  it('falls back to the rest of the pool, and to nothing when all of it is in', () => {
+    const pool = [item('a', 0), item('b', 1, true)];
+    expect(addonPick(pool, new Set(['ex-b']))).toBe('ex-a');
+    expect(addonPick(pool, new Set(['ex-a', 'ex-b']))).toBeNull();
+    expect(addonPick([], new Set())).toBeNull();
+  });
+
+  it('ignores deleted pool items', () => {
+    expect(addonPick([item('a', 0, true, '2026-11-01')], new Set())).toBeNull();
   });
 });
