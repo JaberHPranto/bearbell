@@ -1,0 +1,237 @@
+import { SET_KINDS } from '@shared/vocab.ts';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { z } from 'zod';
+import { ordered, startingPicks } from '@/domain/routines';
+import { trainingDate } from '@/domain/time';
+import {
+  finishedRows,
+  type PreviousSet,
+  type StartingExercise,
+  setKindsOf,
+  type WorkoutDraft,
+} from '@/domain/workout';
+import type { BearbellDb } from './db';
+import type { UserStore } from './store';
+import { useStore } from './store-context';
+import { saveOp } from './sync/local-writes';
+
+// ── The draft on disk ────────────────────────────────────────────────────────────────────
+
+const draftSchema = z.object({
+  version: z.literal(1),
+  sessionId: z.string(),
+  routineId: z.string().nullable(),
+  title: z.string(),
+  startedAt: z.string(),
+  exercises: z.array(
+    z.object({
+      id: z.string(),
+      exerciseId: z.string(),
+      slotId: z.string().nullable(),
+      isAddon: z.boolean(),
+      sets: z.array(
+        z.object({
+          id: z.string(),
+          kind: z.enum(SET_KINDS),
+          weightKg: z.number().nullable(),
+          reps: z.number().int().nullable(),
+          doneAt: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+  restSeconds: z.number(),
+  restEndsAt: z.string().nullable(),
+  note: z.string(),
+}) satisfies z.ZodType<WorkoutDraft>;
+
+const finishedSchema = z.object({ rowIds: z.array(z.string()) });
+
+/** The workout in progress, or null. A draft from an older app version that no longer parses is kept aside, not lost. */
+export async function loadDraft(db: BearbellDb): Promise<WorkoutDraft | null> {
+  const record = await db.draft.get('active');
+  if (!record) return null;
+  const parsed = draftSchema.safeParse(record.value);
+  if (parsed.success) return parsed.data;
+  await db.meta.put({ key: `draft:unreadable:${record.savedAt}`, value: record.value });
+  await db.draft.delete('active');
+  return null;
+}
+
+export async function saveDraft(db: BearbellDb, draft: WorkoutDraft | null): Promise<void> {
+  if (draft) await db.draft.put({ key: 'active', value: draft, savedAt: new Date().toISOString() });
+  else await db.draft.delete('active');
+}
+
+export async function hasActiveDraft(db: BearbellDb): Promise<boolean> {
+  return (await db.draft.get('active')) !== undefined;
+}
+
+// ── Finishing ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Writes the session, its exercises and sets (one batch, queued for upload), then swaps the
+ * active draft for a "finished" safety copy that is dropped once every row has synced.
+ * Row ids come from the draft, so finishing twice after a crash upserts the same rows.
+ */
+export async function finishWorkout(
+  store: UserStore,
+  draft: WorkoutDraft,
+  endedAt: Date,
+): Promise<'saved' | 'empty'> {
+  const rows = finishedRows(draft, endedAt, trainingDate(new Date(draft.startedAt)));
+  if (!rows) return 'empty';
+  await store.commit([
+    saveOp('sessions', [rows.session]),
+    saveOp('sessionExercises', rows.exercises),
+    saveOp('sets', rows.sets),
+  ]);
+  const rowIds = [
+    rows.session.id,
+    ...rows.exercises.map((e) => e.id),
+    ...rows.sets.map((s) => s.id),
+  ];
+  const { db } = store;
+  await db.transaction('rw', db.draft, async () => {
+    await db.draft.put({
+      key: 'finished',
+      value: { draft, rowIds },
+      savedAt: new Date().toISOString(),
+    });
+    await db.draft.delete('active');
+  });
+  return 'saved';
+}
+
+/** Drops the finished safety copy once none of its rows is waiting in the outbox. */
+export async function clearFinishedIfSynced(db: BearbellDb): Promise<void> {
+  const record = await db.draft.get('finished');
+  if (!record) return;
+  const parsed = finishedSchema.safeParse(record.value);
+  const rowIds = parsed.success ? parsed.data.rowIds : [];
+  const ids = new Set(rowIds);
+  // The outbox is small (it empties on every sync), so a scan is fine.
+  const waiting = await db.outbox.filter((e) => ids.has(e.rowId)).count();
+  if (waiting === 0) await db.draft.delete('finished');
+}
+
+// ── History lookups for the workout screen ───────────────────────────────────────────────
+
+export type PreviousPerformance = { trainingDate: string; sets: PreviousSet[] };
+
+/**
+ * For each exercise, the sets of the most recent finished session that included it (this
+ * session excluded). Only the phone's copy is searched: the last 12 weeks, which is plenty
+ * for "what did I do last time".
+ */
+export async function loadPrevious(
+  db: BearbellDb,
+  exerciseIds: readonly string[],
+  excludeSessionId?: string,
+): Promise<Map<string, PreviousPerformance>> {
+  const result = new Map<string, PreviousPerformance>();
+  const unique = [...new Set(exerciseIds)];
+  const entries = await db.sessionExercises.where('exerciseId').anyOf(unique).toArray();
+  const live = entries.filter((e) => e.deletedAt === null && e.sessionId !== excludeSessionId);
+  const sessions = new Map(
+    (await db.sessions.bulkGet([...new Set(live.map((e) => e.sessionId))])).flatMap((s) =>
+      s && s.deletedAt === null && s.status === 'finished' ? [[s.id, s] as const] : [],
+    ),
+  );
+
+  for (const exerciseId of unique) {
+    const latest = live
+      .filter((e) => e.exerciseId === exerciseId && sessions.has(e.sessionId))
+      .sort((a, b) =>
+        (sessions.get(b.sessionId)?.startedAt ?? '').localeCompare(
+          sessions.get(a.sessionId)?.startedAt ?? '',
+        ),
+      )[0];
+    const session = latest && sessions.get(latest.sessionId);
+    if (!latest || !session) continue;
+    const sets = (await db.sets.where('sessionExerciseId').equals(latest.id).toArray())
+      .filter((s) => s.deletedAt === null)
+      .sort((a, b) => a.position - b.position)
+      .map((s) => ({ kind: s.kind, weightKg: s.weightKg, reps: s.reps }));
+    if (sets.length) result.set(exerciseId, { trainingDate: session.trainingDate, sets });
+  }
+  return result;
+}
+
+export function usePrevious(
+  exerciseIds: readonly string[],
+  excludeSessionId: string,
+): Map<string, PreviousPerformance> | undefined {
+  const { db } = useStore();
+  const key = [...new Set(exerciseIds)].sort().join(',');
+  return useLiveQuery(
+    () => loadPrevious(db, key ? key.split(',') : [], excludeSessionId),
+    [db, key, excludeSessionId],
+  );
+}
+
+export async function restDefaultSeconds(store: UserStore): Promise<number> {
+  return (await store.db.settings.get(store.userId))?.restDefaultSeconds ?? 120;
+}
+
+export type WorkoutPlan = {
+  title: string;
+  routineId: string | null;
+  exercises: StartingExercise[];
+};
+
+/**
+ * What a workout from this routine starts with: each slot's usual picks (topped up to its
+ * minimum, see startingPicks), each shaped like the last time it was done. Archived or
+ * deleted exercises are skipped.
+ */
+export async function planFromRoutine(store: UserStore, routineId: string): Promise<WorkoutPlan> {
+  const { db } = store;
+  const routine = await db.routines.get(routineId);
+  if (!routine || routine.deletedAt) throw new Error('Routine not found');
+  const slots = ordered(await db.routineSlots.where('routineId').equals(routineId).toArray());
+  const pool = await db.slotPoolItems
+    .where('slotId')
+    .anyOf(slots.map((s) => s.id))
+    .toArray();
+  const usable = new Set(
+    (await db.exercises.toArray())
+      .filter((e) => e.deletedAt === null && e.archivedAt === null)
+      .map((e) => e.id),
+  );
+
+  const picks = slots.flatMap((slot) =>
+    startingPicks(
+      slot,
+      pool.filter((p) => p.slotId === slot.id && usable.has(p.exerciseId)),
+    ).map((exerciseId) => ({ exerciseId, slotId: slot.id })),
+  );
+  const previous = await loadPrevious(
+    db,
+    picks.map((p) => p.exerciseId),
+  );
+  return {
+    title: routine.name,
+    routineId,
+    exercises: picks.map((p) => ({
+      ...p,
+      isAddon: false,
+      setKinds: setKindsOf(previous.get(p.exerciseId)?.sets),
+    })),
+  };
+}
+
+/** Exercises added during a workout: shaped like last time, marked as add-ons. */
+export async function addOnExercises(
+  store: UserStore,
+  exerciseIds: string[],
+  sessionId: string,
+): Promise<StartingExercise[]> {
+  const previous = await loadPrevious(store.db, exerciseIds, sessionId);
+  return exerciseIds.map((exerciseId) => ({
+    exerciseId,
+    slotId: null,
+    isAddon: true,
+    setKinds: setKindsOf(previous.get(exerciseId)?.sets),
+  }));
+}

@@ -1,0 +1,356 @@
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Cancel01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
+import { useEffect, useState } from 'react';
+import { newId } from '@/data/ids';
+import type { PreviousPerformance } from '@/data/workouts';
+import {
+  addSet,
+  type DraftExercise,
+  type DraftSet,
+  formatKg,
+  matchPrevious,
+  moveExercise,
+  type PreviousSet,
+  parseReps,
+  parseWeight,
+  removeExercise,
+  removeSet,
+  setKind,
+  setLabels,
+  suggestion,
+  toggleSetDone,
+  updateSet,
+} from '@/domain/workout';
+import { Button } from '@/ui/button';
+import { Card } from '@/ui/card';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
+import { Sheet } from '@/ui/sheet';
+import { useWorkout } from './workout-store';
+
+const iconButton =
+  'flex size-11 shrink-0 items-center justify-center rounded-xl text-muted active:bg-sub disabled:opacity-30';
+const GRID = 'grid grid-cols-[2.75rem_minmax(0,1fr)_4.5rem_3.75rem_2.75rem] items-center gap-1.5';
+
+type Problem = { setId: string; reason: 'missing-reps' | 'missing-weight' };
+const PROBLEM_TEXT: Record<Problem['reason'], string> = {
+  'missing-reps': 'Enter reps first.',
+  'missing-weight': 'Enter a weight first (0 for bodyweight).',
+};
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+
+type Props = {
+  exercise: DraftExercise;
+  name: string;
+  previous: PreviousPerformance | undefined;
+  isFirst: boolean;
+  isLast: boolean;
+};
+
+export function ExerciseBlock({ exercise, name, previous, isFirst, isLast }: Props) {
+  const update = useWorkout((s) => s.update);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [menuSetId, setMenuSetId] = useState<string | null>(null);
+
+  const labels = setLabels(exercise.sets);
+  const prevBySet = matchPrevious(exercise.sets, previous?.sets);
+  const menuIndex = exercise.sets.findIndex((s) => s.id === menuSetId);
+  const menuSet = exercise.sets[menuIndex];
+
+  function toggle(set: DraftSet) {
+    let failed: Problem | null = null;
+    update((d) => {
+      const result = toggleSetDone(d, exercise.id, set.id, new Date(), previous?.sets);
+      if (result.ok) return result.draft;
+      failed = { setId: set.id, reason: result.reason };
+      return d;
+    });
+    setProblem(failed);
+  }
+
+  function remove() {
+    const done = exercise.sets.some((s) => s.doneAt);
+    if (done && !window.confirm(`Remove ${name} and its ticked sets from this workout?`)) return;
+    update((d) => removeExercise(d, exercise.id));
+  }
+
+  return (
+    <Card className="flex flex-col gap-2 p-3">
+      <div className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-1 flex-col px-1">
+          <h2 className="truncate font-display text-lg font-semibold">{name}</h2>
+          <span className="text-[13px] font-bold text-muted">
+            {previous
+              ? `Last time · ${dayFormat.format(new Date(`${previous.trainingDate}T00:00:00`))}`
+              : 'First time'}
+          </span>
+        </div>
+        <button
+          type="button"
+          className={iconButton}
+          aria-label={`Move ${name} up`}
+          disabled={isFirst}
+          onClick={() => update((d) => moveExercise(d, exercise.id, -1))}
+        >
+          <Icon icon={ArrowUp01Icon} />
+        </button>
+        <button
+          type="button"
+          className={iconButton}
+          aria-label={`Move ${name} down`}
+          disabled={isLast}
+          onClick={() => update((d) => moveExercise(d, exercise.id, 1))}
+        >
+          <Icon icon={ArrowDown01Icon} />
+        </button>
+        <button type="button" className={iconButton} aria-label={`Remove ${name}`} onClick={remove}>
+          <Icon icon={Cancel01Icon} size={18} />
+        </button>
+      </div>
+
+      <div
+        className={cn(GRID, 'px-0.5 text-[11px] font-extrabold tracking-wide text-muted uppercase')}
+      >
+        <span className="text-center">Set</span>
+        <span>Previous</span>
+        <span className="text-center">kg</span>
+        <span className="text-center">Reps</span>
+        <span className="sr-only">Done</span>
+      </div>
+
+      <ol className="flex flex-col gap-1">
+        {exercise.sets.map((set, i) => (
+          <SetRow
+            key={set.id}
+            set={set}
+            label={labels[i] ?? ''}
+            exerciseName={name}
+            previous={prevBySet[i]}
+            hint={suggestion(exercise.sets, i, previous?.sets)}
+            problem={problem?.setId === set.id ? problem.reason : null}
+            onChange={(patch) => {
+              setProblem(null);
+              update((d) => updateSet(d, exercise.id, set.id, patch));
+            }}
+            onToggle={() => toggle(set)}
+            onMenu={() => setMenuSetId(set.id)}
+          />
+        ))}
+      </ol>
+
+      {problem && (
+        <p role="alert" className="px-1 text-sm font-bold text-danger">
+          {PROBLEM_TEXT[problem.reason]}
+        </p>
+      )}
+
+      <div className="flex gap-2">
+        <Button
+          variant="soft"
+          size="sm"
+          className="flex-1"
+          onClick={() => update((d) => addSet(d, exercise.id, 'working', newId))}
+        >
+          + Set
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => update((d) => addSet(d, exercise.id, 'warmup', newId))}
+        >
+          + Warm-up
+        </Button>
+      </div>
+
+      <Sheet
+        open={!!menuSet}
+        onOpenChange={(open) => !open && setMenuSetId(null)}
+        title={menuSet ? `${name} · set ${labels[menuIndex]}` : name}
+      >
+        {menuSet && (
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                update((d) =>
+                  setKind(
+                    d,
+                    exercise.id,
+                    menuSet.id,
+                    menuSet.kind === 'warmup' ? 'working' : 'warmup',
+                  ),
+                );
+                setMenuSetId(null);
+              }}
+            >
+              {menuSet.kind === 'warmup' ? 'Make it a working set' : 'Make it a warm-up'}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                update((d) => removeSet(d, exercise.id, menuSet.id));
+                setMenuSetId(null);
+              }}
+            >
+              Remove set
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </Card>
+  );
+}
+
+type SetRowProps = {
+  set: DraftSet;
+  label: string;
+  exerciseName: string;
+  previous: PreviousSet | undefined;
+  hint: { weightKg: number | null; reps: number | null } | null;
+  problem: Problem['reason'] | null;
+  onChange: (patch: { weightKg?: number | null; reps?: number | null }) => void;
+  onToggle: () => void;
+  onMenu: () => void;
+};
+
+function SetRow({
+  set,
+  label,
+  exerciseName,
+  previous,
+  hint,
+  problem,
+  onChange,
+  onToggle,
+  onMenu,
+}: SetRowProps) {
+  const done = set.doneAt !== null;
+  const setName = `${exerciseName}, ${label === 'W' ? 'warm-up' : `set ${label}`}`;
+  return (
+    <li className={cn(GRID, 'rounded-tile p-0.5', done && 'bg-ember-soft')}>
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label={`${setName} options`}
+        className={cn(
+          'flex h-11 items-center justify-center rounded-xl font-display text-base font-bold active:bg-sub',
+          label === 'W' ? 'text-ember-ink' : 'text-ink',
+        )}
+      >
+        {label}
+      </button>
+      <button
+        type="button"
+        disabled={!previous || done}
+        onClick={() => previous && onChange({ weightKg: previous.weightKg, reps: previous.reps })}
+        aria-label={
+          previous
+            ? `Use previous: ${formatKg(previous.weightKg)} kg × ${previous.reps}`
+            : 'No previous set'
+        }
+        className="flex h-11 min-w-0 items-center truncate rounded-xl px-1 text-left text-sm font-bold text-muted tabular-nums enabled:active:bg-sub"
+      >
+        {previous ? `${formatKg(previous.weightKg)} × ${previous.reps}` : '—'}
+      </button>
+      <NumberCell
+        label={`${setName} weight in kg`}
+        value={set.weightKg}
+        placeholder={hint?.weightKg != null ? formatKg(hint.weightKg) : '–'}
+        parse={parseWeight}
+        format={formatKg}
+        inputMode="decimal"
+        invalid={problem === 'missing-weight'}
+        readOnly={done}
+        onCommit={(weightKg) => onChange({ weightKg })}
+      />
+      <NumberCell
+        label={`${setName} reps`}
+        value={set.reps}
+        placeholder={hint?.reps != null ? String(hint.reps) : '–'}
+        parse={parseReps}
+        format={String}
+        inputMode="numeric"
+        invalid={problem === 'missing-reps'}
+        readOnly={done}
+        onCommit={(reps) => onChange({ reps })}
+      />
+      <button
+        type="button"
+        aria-pressed={done}
+        aria-label={`${setName} done`}
+        onClick={onToggle}
+        className={cn(
+          'flex size-11 items-center justify-center rounded-xl border-2 transition active:scale-95',
+          done ? 'border-ember bg-ember text-[#2e211b]' : 'border-line text-muted',
+        )}
+      >
+        <Icon icon={Tick02Icon} size={22} strokeWidth={done ? 3 : 2.2} />
+      </button>
+    </li>
+  );
+}
+
+type NumberCellProps = {
+  label: string;
+  value: number | null;
+  placeholder: string;
+  parse: (text: string) => number | null | undefined;
+  format: (n: number) => string;
+  inputMode: 'decimal' | 'numeric';
+  invalid: boolean;
+  readOnly: boolean;
+  onCommit: (value: number | null) => void;
+};
+
+/**
+ * Keeps what you type ("62." on the way to "62.5") and saves only values that parse. When the
+ * value changes from outside (ticking fills it from the suggestion), the text follows.
+ */
+function NumberCell({
+  label,
+  value,
+  placeholder,
+  parse,
+  format,
+  inputMode,
+  invalid,
+  readOnly,
+  onCommit,
+}: NumberCellProps) {
+  const [text, setText] = useState(value === null ? '' : format(value));
+
+  useEffect(() => {
+    setText((t) => (parse(t) === value ? t : value === null ? '' : format(value)));
+  }, [value, parse, format]);
+
+  return (
+    <input
+      type="text"
+      inputMode={inputMode}
+      enterKeyHint="next"
+      autoComplete="off"
+      aria-label={label}
+      aria-invalid={invalid || undefined}
+      readOnly={readOnly}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => {
+        setText(e.target.value);
+        const parsed = parse(e.target.value);
+        if (parsed !== undefined) onCommit(parsed);
+      }}
+      onBlur={() => {
+        if (parse(text) === undefined) setText(value === null ? '' : format(value));
+      }}
+      className={cn(
+        'h-11 w-full min-w-0 rounded-xl border border-line bg-bg text-center text-[17px] font-extrabold text-ink tabular-nums outline-none placeholder:text-muted/70 focus:border-ember aria-invalid:border-danger',
+        readOnly && 'border-transparent bg-transparent',
+      )}
+    />
+  );
+}

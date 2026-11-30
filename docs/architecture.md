@@ -146,9 +146,11 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 **Active workout draft**
 
-- Zustand store, persisted to a Dexie `draft` table on every change; reopens where it left off if Chrome is killed.
-- On Finish: one transaction writes the session, exercises and sets, plus outbox entries.
-- The draft is cleared only when those outbox entries have synced.
+- Zustand store (one per signed-in user), persisted to a Dexie `draft` table on every change through a single ordered write queue; reopens where it left off if Chrome is killed.
+- Edits are pure functions in `src/domain/workout.ts`; the store only applies them.
+- On Finish: one `commitWrites` batch writes the session, exercises and sets, plus outbox entries. Only ticked sets are saved. Row ids come from the draft, so finishing twice after a crash upserts the same rows.
+- The active draft then becomes a `finished` safety copy, deleted once none of its rows is left in the outbox.
+- Rest timer: `restEndsAt` in the draft (wall clock, survives reloads). `RestAlarm` chimes and vibrates when it ends, anywhere in the app; a timer that ran out while the app was closed is cleared silently. Screen wake lock is held on the workout screen.
 
 ---
 

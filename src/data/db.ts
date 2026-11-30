@@ -13,7 +13,8 @@ export type OutboxEntry = {
 
 export type MetaEntry = { key: string; value: unknown };
 
-export type DraftRecord = { key: 'active'; value: unknown; savedAt: string };
+/** 'active': the workout in progress. 'finished': a safety copy kept until its rows have synced. */
+export type DraftRecord = { key: 'active' | 'finished'; value: unknown; savedAt: string };
 
 /**
  * The phone's database. It is what the app reads and writes; Supabase is kept in step by the

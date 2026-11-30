@@ -33,9 +33,11 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 - [x] Tombstone purge cron (90 days)
 - [x] Exercise seed (61 common exercises, fixed IDs, seeded only after a successful first sync); add / edit / favourite / archive exercises
 - [x] Basic routines with slots and pools: usual day, slot ranges (min–max), usual picks, reorder slots; deleting a routine removes its slots and pools in one batch
-- [ ] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets
-- [ ] Manual rest timer with chime + vibration; screen wake lock
-- [ ] Finish workout → outbox → sync; draft cleared after sync
+- [x] Active workout: Zustand draft persisted to Dexie, sets with "Previous", warm-up sets
+  - Start from a routine (usual picks, shaped like last time; today's routine first) or empty; add, reorder and remove exercises; a blank set ticks with last time's numbers
+- [x] Manual rest timer with chime + vibration; screen wake lock
+- [x] Finish workout → outbox → sync; draft cleared after sync
+- [ ] On the S24: one real gym session (sound and vibration, wake lock, offline then sync)
 
 ## M2 · Plan and Today
 
