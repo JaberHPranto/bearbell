@@ -25,6 +25,7 @@ export type FinishedInfo = {
   trainingDate: string;
   prs: NewRecord[];
   xp: Extract<FinishResult, { outcome: 'saved' }>['xp'];
+  awards: Extract<FinishResult, { outcome: 'saved' }>['awards'];
 };
 
 type WorkoutState = {
@@ -99,6 +100,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
             trainingDate: trainingDate(new Date(draft.startedAt)),
             prs: result.prs,
             xp: result.xp,
+            awards: result.awards,
           },
         });
       }

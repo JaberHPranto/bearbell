@@ -6,6 +6,7 @@ import { clock, formatKg } from '@/domain/workout';
 import { XP } from '@/domain/xp';
 import { Button } from '@/ui/button';
 import { Kuma } from '@/ui/kuma';
+import { AwardArt } from '../awards/art';
 import { DailyCheckIn } from '../checkin/daily-check-in';
 import { recordText } from '../progress/records-text';
 import type { FinishedInfo } from './workout-store';
@@ -56,6 +57,24 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
           <p className="text-sm font-extrabold">Weekly goal hit: +{XP.goalWeek} XP bonus</p>
         )}
       </section>
+      {info.awards.length > 0 && (
+        <section className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface px-4 py-3 text-left shadow-card">
+          <h2 className="font-display text-lg font-semibold">
+            New award{info.awards.length === 1 ? '' : 's'}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {info.awards.map((a) => (
+              <li key={a.code} className="flex items-center gap-3">
+                <AwardArt award={a} earned size={44} />
+                <span className="flex flex-col">
+                  <span className="font-extrabold">{a.title}</span>
+                  <span className="text-[13px] font-bold text-muted">{a.how}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <dl className="grid w-full grid-cols-3 gap-2">
         {stats.map(([term, value]) => (
           <div

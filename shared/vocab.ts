@@ -78,3 +78,7 @@ export type PhotoPose = (typeof PHOTO_POSES)[number];
 
 export const XP_SOURCES = ['workout', 'pr', 'goal_week', 'medal', 'badge', 'clean_day'] as const;
 export type XpSource = (typeof XP_SOURCES)[number];
+
+export const AWARD_KINDS = ['medal', 'badge'] as const;
+export type AwardKind = (typeof AWARD_KINDS)[number];
+export const MEDAL_TIERS = ['bronze', 'silver', 'gold', 'gem'] as const;

@@ -1,6 +1,7 @@
 import { type Muscle, SET_KINDS } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { z } from 'zod';
+import type { AwardStatus } from '@/domain/awards';
 import { celebrated, type DoneSet, detectRecords, type NewRecord } from '@/domain/records';
 import { ordered, startingPicks } from '@/domain/routines';
 import { trainingDate } from '@/domain/time';
@@ -12,6 +13,8 @@ import {
   usualAfterSwap,
   type WorkoutDraft,
 } from '@/domain/workout';
+import { levelFor } from '@/domain/xp';
+import { checkAwardsQuietly } from './awards';
 import type { BearbellDb } from './db';
 import { newId } from './ids';
 import type { UserStore } from './store';
@@ -92,6 +95,8 @@ export type FinishResult =
       prs: NewRecord[];
       /** XP the workout earned, whether it reached the week's goal, and the level before and after. */
       xp: Pick<WorkoutXp, 'gained' | 'goalWeek' | 'level'>;
+      /** Medals and badges this workout earned (their XP is in `xp`). */
+      awards: AwardStatus[];
     };
 
 export async function finishWorkout(
@@ -130,10 +135,17 @@ export async function finishWorkout(
     });
     await db.draft.delete('active');
   });
+  const awards = await checkAwardsQuietly(store);
+  const gained = xp.gained + awards.xp;
   return {
     outcome: 'saved',
     prs: celebrated(records),
-    xp: { gained: xp.gained, goalWeek: xp.goalWeek, level: xp.level },
+    xp: {
+      gained,
+      goalWeek: xp.goalWeek,
+      level: { from: xp.level.from, to: levelFor(xp.level.from.total + gained) },
+    },
+    awards: awards.earned,
   };
 }
 

@@ -43,6 +43,8 @@ export class BearbellDb extends Dexie {
   measurements!: EntityTable<RowOf<'measurements'>, 'id'>;
   progressPhotos!: EntityTable<RowOf<'progressPhotos'>, 'id'>;
   xpEvents!: EntityTable<RowOf<'xpEvents'>, 'id'>;
+  sessionStats!: EntityTable<RowOf<'sessionStats'>, 'id'>;
+  awards!: EntityTable<RowOf<'awards'>, 'id'>;
   photoBlobs!: EntityTable<PhotoBlob, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'seq'>;
   meta!: EntityTable<MetaEntry, 'key'>;
@@ -85,6 +87,8 @@ export class BearbellDb extends Dexie {
     this.version(5).stores({ photoBlobs: 'id' });
     // M5: the XP ledger, looked up by what earned it.
     this.version(6).stores({ xpEvents: 'id, source, refId' });
+    // M5: lifetime workout totals and earned awards.
+    this.version(7).stores({ sessionStats: 'id, sessionId', awards: 'id, code' });
   }
 
   /** Typed by the shared sync columns only; used by the sync internals that handle any table. */

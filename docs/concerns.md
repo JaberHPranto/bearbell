@@ -109,6 +109,26 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - A goal week is judged on the workouts on this phone (last 12 weeks), which is always enough
   because the bonus is written the moment the goal is reached.
 
+### Awards
+
+- Medals: gold is a distinct metal colour, not honey (honey stays for XP, records and today).
+  The 5-rung workouts ladder is bronze, bronze, silver, gold, gem; 4-rung ladders are bronze,
+  silver, gold, gem; 3-rung ladders stop at gold. Only 3 gems exist (250 workouts, 52-week
+  streak, 1,000 t).
+- Records medals count distinct sets that beat a record, not each kind (a heavier weight that
+  also raises the e1RM is one record).
+- Comeback Kuma: two workouts at least 15 days apart (14 full days off). Perfect Week: five
+  workouts in a week whose recorded goal was five or more. Clean Week uses 5 clean or
+  mostly-clean days and Clean Month 4 such weeks in a row, whatever the clean-day goal setting.
+  Bodyweight Bench uses the barbell "Bench Press" and the latest weigh-in; it stays locked until
+  there is one. Plate Club is a heaviest-weight record of 100 kg or more on any exercise.
+- Pool Explorer and Voice Logger are judged on what is on the phone (12 weeks of workouts). An
+  award earned stays earned. Voice logging itself arrives in M6.
+- Awards are checked right after the write that can earn them; one earned from a food answer,
+  weigh-in or machine setup is saved quietly (no toast yet; celebrations are M5.3).
+- `session_stats` is filled in by the award check, so workouts finished before M5.2 get their
+  row the first time it runs.
+
 ## Not yet verified on a real device
 
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome

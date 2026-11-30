@@ -2,6 +2,7 @@ import { useSignOut } from '@/features/auth/use-sign-out';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Kuma } from '@/ui/kuma';
+import { AwardsLink } from './awards-link';
 import { Diagnostics } from './diagnostics';
 import { FoodSettingsCard } from './food-settings';
 import { LevelCard } from './level-card';
@@ -9,7 +10,7 @@ import { MeasurementsCard } from './measurements-card';
 import { PhotosCard } from './photos-card';
 import { WeightCard } from './weight-card';
 
-/** Account, body (weight, measurements, photos), food settings and diagnostics. Awards arrive in M5.2. */
+/** Account, body (weight, measurements, photos), food settings and diagnostics. Awards open from here. */
 export function ProfileScreen({ email }: { email: string | undefined }) {
   const { signOut, busy } = useSignOut();
   return (
@@ -22,6 +23,7 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
         </div>
       </Card>
       <LevelCard />
+      <AwardsLink />
       <WeightCard />
       <MeasurementsCard />
       <PhotosCard />

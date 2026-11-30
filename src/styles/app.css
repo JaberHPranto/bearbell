@@ -21,6 +21,15 @@
   --mint: #2e9e70;
   --mint-soft: #dcf3e8;
   --danger: #b3261e;
+  /* Metal tiers for medals (honey stays reserved for XP, records and today). */
+  --medal-bronze: #cf8a52;
+  --medal-bronze-rim: #8f5528;
+  --medal-silver: #c4ccd6;
+  --medal-silver-rim: #7d8999;
+  --medal-gold: #e7b94a;
+  --medal-gold-rim: #a37a14;
+  --medal-gem: #7f8cf5;
+  --medal-gem-rim: #4350c2;
   --card-shadow: 0 6px 18px rgb(120 72 40 / 0.07);
   color-scheme: light;
 }
@@ -62,6 +71,14 @@
   --color-mint: var(--mint);
   --color-mint-soft: var(--mint-soft);
   --color-danger: var(--danger);
+  --color-medal-bronze: var(--medal-bronze);
+  --color-medal-bronze-rim: var(--medal-bronze-rim);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-silver-rim: var(--medal-silver-rim);
+  --color-medal-gold: var(--medal-gold);
+  --color-medal-gold-rim: var(--medal-gold-rim);
+  --color-medal-gem: var(--medal-gem);
+  --color-medal-gem-rim: var(--medal-gem-rim);
 
   --font-display: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
   --font-sans: "Nunito Variable", system-ui, sans-serif;

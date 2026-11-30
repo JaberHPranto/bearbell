@@ -206,7 +206,11 @@ export async function deleteSession(store: UserStore, detail: SessionDetail): Pr
     (r) => r.deletedAt === null,
   );
   const recordIds = records.map((r) => r.id);
+  const stats = (await store.db.sessionStats.where('sessionId').equals(detail.session.id).toArray())
+    .filter((r) => r.deletedAt === null)
+    .map((r) => r.id);
   await store.commit([
+    removeOp('sessionStats', stats),
     removeOp('personalRecords', recordIds),
     removeOp('sets', setIds),
     removeOp(
