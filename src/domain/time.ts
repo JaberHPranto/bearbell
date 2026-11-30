@@ -84,3 +84,8 @@ export function weekDates(date: IsoDate): IsoDate[] {
 export function isWeekend(date: IsoDate): boolean {
   return weekday(date) >= 6;
 }
+
+/** Whole days from `from` to `to` (negative if `to` is earlier). */
+export function daysBetween(from: IsoDate, to: IsoDate): number {
+  return Math.round((toUtcNoon(to).getTime() - toUtcNoon(from).getTime()) / 86_400_000);
+}

@@ -1,10 +1,11 @@
-import { Add01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { Add01Icon, ArrowRight01Icon, ArrowUpDownIcon } from '@hugeicons/core-free-icons';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { usePrograms } from '@/data/programs';
 import { createRoutine, type RoutineSummary, useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
-import { rangeLabel, weekdayShort } from '@/domain/routines';
+import { KIND_LABEL } from '@/domain/programs';
+import { rangeLabel, WEEKDAY_SHORT } from '@/domain/routines';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
@@ -12,27 +13,93 @@ import { TextField } from '@/ui/field';
 import { Icon } from '@/ui/icon';
 import { Sheet } from '@/ui/sheet';
 import { MUSCLE_LABEL } from '../exercises/labels';
+import { ProgramsSheet } from '../plan/programs-sheet';
 
+/** Plan → Routines: the active program, laid out as the week. */
 export function RoutineList() {
   const programs = usePrograms();
-  const programId = programs?.active?.id;
-  const routines = useRoutines(programId);
+  const active = programs?.active;
+  const routines = useRoutines(active?.id);
+  const addonsRoutines = useRoutines(programs?.addons?.id);
+  const [switching, setSwitching] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  if (!programs) return null;
+  if (!active) {
+    return (
+      <EmptyState pose="clipboard" title="No program yet">
+        Programs hold your routines and set your weekly goal.
+        <div className="mt-3">
+          <Button onClick={() => setSwitching(true)}>Create a program</Button>
+        </div>
+        <ProgramsSheet open={switching} onOpenChange={setSwitching} programs={programs} />
+      </EmptyState>
+    );
+  }
+
+  const scheduled = (weekday: number) =>
+    routines?.filter((r) => r.routine.weekday === weekday) ?? [];
+  const unscheduled = routines?.filter((r) => r.routine.weekday === null) ?? [];
+  const addons = addonsRoutines?.[0];
 
   return (
     <div className="flex flex-col gap-3">
-      {routines && routines.length === 0 ? (
+      <Card className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="text-xs font-extrabold tracking-wide text-muted uppercase">
+            Active program
+          </span>
+          <h2 className="truncate font-display text-xl font-semibold">{active.name}</h2>
+          <span className="text-[13px] font-bold text-muted">
+            {KIND_LABEL[active.kind === 'addons' ? 'split' : active.kind]} · goal{' '}
+            {active.daysPerWeek} a week
+          </span>
+        </div>
+        <Button variant="soft" size="sm" onClick={() => setSwitching(true)}>
+          <Icon icon={ArrowUpDownIcon} size={18} />
+          Switch
+        </Button>
+      </Card>
+
+      {routines && routines.length === 0 && (
         <EmptyState pose="clipboard" title="No routines yet">
           A routine is a day's plan: muscle slots, each with a pool of exercises to pick from.
         </EmptyState>
-      ) : (
-        <ul className="flex flex-col gap-2.5">
-          {routines?.map((summary) => (
-            <li key={summary.routine.id}>
-              <RoutineCard summary={summary} />
+      )}
+
+      <ol className="flex flex-col gap-2">
+        {WEEKDAY_SHORT.map((label, i) => {
+          const weekday = i + 1;
+          const day = scheduled(weekday);
+          if (day.length === 0 && weekday > 5) return null; // weekends: home, unless planned
+          return (
+            <li key={label} className="flex items-stretch gap-2">
+              <span className="flex w-11 shrink-0 items-center justify-center rounded-tile bg-sub text-sm font-extrabold">
+                {label}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                {day.length === 0 ? (
+                  <div className="flex min-h-12 items-center rounded-tile border border-dashed border-line px-3 text-sm font-bold text-muted">
+                    Rest
+                  </div>
+                ) : (
+                  day.map((summary) => <RoutineRow key={summary.routine.id} summary={summary} />)
+                )}
+              </div>
             </li>
+          );
+        })}
+      </ol>
+
+      {unscheduled.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="px-1 text-xs font-extrabold tracking-wide text-muted uppercase">
+            Not scheduled
+          </h3>
+          {unscheduled.map((summary) => (
+            <RoutineRow key={summary.routine.id} summary={summary} />
           ))}
-        </ul>
+        </section>
       )}
 
       <Button variant="soft" onClick={() => setCreating(true)}>
@@ -40,13 +107,25 @@ export function RoutineList() {
         New routine
       </Button>
 
-      <NewRoutineSheet programId={programId} open={creating} onOpenChange={setCreating} />
+      {addons && (
+        <section className="flex flex-col gap-2">
+          <h3 className="px-1 text-xs font-extrabold tracking-wide text-muted uppercase">
+            Add-ons
+          </h3>
+          <RoutineRow summary={addons} />
+          <p className="px-1 text-[13px] font-bold text-muted">
+            One tap at the end of any workout. Edit the slots and pools like any routine.
+          </p>
+        </section>
+      )}
+
+      <ProgramsSheet open={switching} onOpenChange={setSwitching} programs={programs} />
+      <NewRoutineSheet programId={active.id} open={creating} onOpenChange={setCreating} />
     </div>
   );
 }
 
-function RoutineCard({ summary: { routine, slots } }: { summary: RoutineSummary }) {
-  const day = weekdayShort(routine.weekday);
+function RoutineRow({ summary: { routine, slots } }: { summary: RoutineSummary }) {
   const line = slots
     .map((s) => `${s.label || MUSCLE_LABEL[s.muscle]} ${rangeLabel(s)}`)
     .join(' · ');
@@ -55,17 +134,10 @@ function RoutineCard({ summary: { routine, slots } }: { summary: RoutineSummary 
       <Link
         to="/routines/$routineId"
         params={{ routineId: routine.id }}
-        className="flex min-h-18 items-center gap-3 px-4 py-3"
+        className="flex min-h-16 items-center gap-3 px-3 py-2.5"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-center gap-2">
-            <span className="truncate font-display text-lg font-semibold">{routine.name}</span>
-            {day && (
-              <span className="shrink-0 rounded-full bg-ember-soft px-2 py-0.5 text-xs font-extrabold text-ember-ink">
-                {day}
-              </span>
-            )}
-          </span>
+          <span className="truncate font-display text-[17px] font-semibold">{routine.name}</span>
           <span className="line-clamp-2 text-[13px] font-bold text-muted">
             {line || 'No slots yet'}
           </span>
@@ -81,7 +153,7 @@ function NewRoutineSheet({
   open,
   onOpenChange,
 }: {
-  programId: string | undefined;
+  programId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -93,7 +165,6 @@ function NewRoutineSheet({
   async function create() {
     const clean = name.trim();
     if (!clean) return setError('Give it a name.');
-    if (!programId) return;
     const id = await createRoutine(store, programId, clean);
     onOpenChange(false);
     setName('');

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, isoDate, isWeekend, trainingDate, weekDates, weekday, weekStart } from './time';
+import {
+  addDays,
+  daysBetween,
+  type IsoDate,
+  isoDate,
+  isWeekend,
+  trainingDate,
+  weekDates,
+  weekday,
+  weekStart,
+} from './time';
 
 describe('trainingDate', () => {
   it('uses the Dhaka calendar day, not UTC', () => {
@@ -58,5 +68,14 @@ describe('weeks start on Monday', () => {
   it('Saturday and Sunday are the weekend', () => {
     expect(isWeekend(isoDate('2026-12-05'))).toBe(true);
     expect(isWeekend(isoDate('2026-12-04'))).toBe(false);
+  });
+});
+
+describe('daysBetween', () => {
+  it('counts whole days either way, across month ends', () => {
+    expect(daysBetween('2026-11-22' as IsoDate, '2026-11-30' as IsoDate)).toBe(8);
+    expect(daysBetween('2026-12-02' as IsoDate, '2026-11-30' as IsoDate)).toBe(-2);
+    expect(daysBetween('2026-11-30' as IsoDate, '2026-11-30' as IsoDate)).toBe(0);
+    expect(daysBetween('2026-02-27' as IsoDate, '2026-03-02' as IsoDate)).toBe(3);
   });
 });
