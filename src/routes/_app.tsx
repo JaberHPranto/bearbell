@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { StoreProvider } from '@/data/store-context';
+import { WeekRecordKeeper } from '@/features/today/week-record-keeper';
 import { RestAlarm } from '@/features/workout/rest-alarm';
 import { WorkoutProvider } from '@/features/workout/workout-store';
 import { Splash } from '@/ui/splash';
@@ -19,6 +20,7 @@ function AppLayout() {
     <StoreProvider userId={session.user.id} fallback={<Splash />}>
       <WorkoutProvider>
         <RestAlarm />
+        <WeekRecordKeeper />
         <Outlet />
       </WorkoutProvider>
     </StoreProvider>
