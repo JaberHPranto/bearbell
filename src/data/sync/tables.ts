@@ -1,9 +1,14 @@
 import {
+  bodyWeights,
+  dailyLogs,
   exerciseSetups,
   exercises,
+  foodLogs,
+  measurements,
   personalRecords,
   programs,
   programWeeks,
+  progressPhotos,
   routineSlots,
   routines,
   sessionExercises,
@@ -35,6 +40,11 @@ const definitions = {
   sessionExercises,
   sets,
   personalRecords,
+  dailyLogs,
+  foodLogs,
+  bodyWeights,
+  measurements,
+  progressPhotos,
 } as const;
 
 export type SyncTableName = keyof typeof definitions;
@@ -54,6 +64,11 @@ const rowSchemas = {
   sessionExercises: createSelectSchema(sessionExercises),
   sets: createSelectSchema(sets),
   personalRecords: createSelectSchema(personalRecords),
+  dailyLogs: createSelectSchema(dailyLogs),
+  foodLogs: createSelectSchema(foodLogs),
+  bodyWeights: createSelectSchema(bodyWeights),
+  measurements: createSelectSchema(measurements),
+  progressPhotos: createSelectSchema(progressPhotos),
 } satisfies Record<SyncTableName, z.ZodType>;
 
 export type RowOf<T extends SyncTableName> = z.infer<(typeof rowSchemas)[T]>;
@@ -121,4 +136,4 @@ export function toLocalRow<T extends SyncTableName>(
     : { error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') };
 }
 
-const NUMERIC_PROPS = new Set(['weightKg', 'value']);
+const NUMERIC_PROPS = new Set(['weightKg', 'value', 'kg', 'cm']);

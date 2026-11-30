@@ -53,3 +53,25 @@ export type WeekAction = (typeof WEEK_ACTIONS)[number];
  */
 export const RECORD_KINDS = ['heaviest', 'e1rm', 'most_reps_at_weight'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
+
+/** Food check-in: clean, mostly clean (one small slip), had junk, planned treat (family meal or event). */
+export const FOOD_RATINGS = ['clean', 'mostly', 'junk', 'treat'] as const;
+export type FoodRating = (typeof FOOD_RATINGS)[number];
+export const PROTEIN_ANSWERS = ['yes', 'unsure', 'no'] as const;
+export type ProteinAnswer = (typeof PROTEIN_ANSWERS)[number];
+
+export const MEASUREMENT_KINDS = [
+  'chest',
+  'waist',
+  'hips',
+  'shoulders',
+  'neck',
+  'biceps',
+  'forearm',
+  'thigh',
+  'calf',
+] as const;
+export type MeasurementKind = (typeof MEASUREMENT_KINDS)[number];
+
+export const PHOTO_POSES = ['front', 'side', 'back'] as const;
+export type PhotoPose = (typeof PHOTO_POSES)[number];

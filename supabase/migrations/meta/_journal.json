@@ -57,6 +57,20 @@
       "when": 1796033067250,
       "tag": "20261130100427_m3_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796033563862,
+      "tag": "20261130101243_m4_daily_body",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796033564720,
+      "tag": "20261130101244_m4_sync_storage",
+      "breakpoints": true
     }
   ]
 }

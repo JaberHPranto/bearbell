@@ -56,6 +56,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## M4 · Daily, food, body
 
+- [x] Tables and sync for daily, food and body data; private photo bucket (M4.1)
 - [ ] Daily log; food check-in (weekend default); protein
 - [ ] Bodyweight, measurements, private progress photos
 

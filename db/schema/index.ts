@@ -1,5 +1,7 @@
 // Single source of truth for the database. drizzle-kit reads this file to write SQL migrations
 // into supabase/migrations; src/data/schemas.ts derives zod schemas from the same tables.
+export * from './body';
+export * from './daily';
 export * from './exercises';
 export * from './programs';
 export * from './records';

@@ -1,4 +1,4 @@
-import { DEFAULT_PLATES_KG } from '@db/schema';
+import { DEFAULT_PLATES_KG, DEFAULT_SLIP_TAGS, DEFAULT_WIN_TAGS } from '@db/schema';
 import { SEED_EXERCISES } from '@db/seed/exercises';
 import { SEED_ADDONS, SEED_FIVE_DAY_SPLIT, type SeedRoutine } from '@db/seed/programs';
 import { newId } from './ids';
@@ -30,6 +30,11 @@ export async function ensureUserBasics(store: BootstrapStore): Promise<void> {
         reminderTime: '18:30:00',
         barKg: 20,
         platesKg: [...DEFAULT_PLATES_KG],
+        foodCheckinTime: '08:00:00',
+        weekendFoodDefault: true,
+        cleanGoal: 5,
+        slipTags: [...DEFAULT_SLIP_TAGS],
+        winTags: [...DEFAULT_WIN_TAGS],
       },
     ]);
   }

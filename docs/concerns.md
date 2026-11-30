@@ -71,6 +71,17 @@ read the goal from there, not from the program.
 
 Swap lists the slot's pool as is. Suggesting the best alternative (machine taken, injury) is M6.
 
+### One daily, food or weight row per date across two phones
+
+Each is one live row per date (partial unique index). If two phones create the same date's row
+offline, the second upload is rejected by the index. With one phone this can't happen; if a
+second one is ever used, the app should merge on that error.
+
+### Settings rows created before M4
+
+A settings row made on the phone before the M4 migration lacks the food fields until it is next
+changed. Code reads them with defaults. Not an issue for a fresh database.
+
 ## Not yet verified on a real device
 
 - [ ] Chime, vibration and wake lock on the Samsung S24 in Chrome

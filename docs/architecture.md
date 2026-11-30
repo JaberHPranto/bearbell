@@ -100,15 +100,15 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 **Daily, food, body**
 
-- `daily_logs`: date (unique), quality 1–5, energy, sleep, soreness, note
-- `food_logs`: date (unique), rating (clean, mostly, junk, treat), protein (yes, unsure, no), tags[], note
-- `body_weights`: date, kg
-- `measurements`: date, kind, cm
-- `progress_photos`: date, storage_path (private bucket, short-lived signed URLs)
+- `daily_logs`: date (one live row per date), quality 1–5, energy / sleep / soreness 1–3, note; every part optional
+- `food_logs`: date (one live row per date), rating (clean, mostly, junk, treat), protein (yes, unsure, no), tags[], note
+- `body_weights`: date (one live row per date), kg
+- `measurements`: date, kind (chest, waist, hips, shoulders, neck, biceps, forearm, thigh, calf), cm; one live row per date and kind
+- `progress_photos`: date, pose, storage_path (`<user id>/<photo id>.jpg` in the private `progress-photos` bucket: JPEG, 5 MB, owner-only policies, short-lived signed URLs), uploaded_at (empty until the file reached Storage)
 
 **Settings and system**
 
-- `settings` (one row): rest_default_s, reminder_time, food_checkin_time, weekend_food_default, clean_goal, plates jsonb, ai_features jsonb
+- `settings` (one row): theme, rest_default_seconds, reminder_time, bar_kg, plates_kg, food_checkin_time, weekend_food_default, clean_goal, slip_tags, win_tags (ai_features comes with M6)
 - `push_subscriptions`: endpoint, keys jsonb
 - `ai_usage` (server writes only): feature, model, tokens_in, tokens_out, cost_usd, latency_ms, ok, error_code
 
