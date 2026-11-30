@@ -405,7 +405,7 @@ No badge rewards training on weekends, so time at home never feels like a missed
 
 ## 11. Open items
 
-- **Sad trigger:** proposed to tie it to "weekly goal at risk" or "last week's goal missed" instead of "4+ days missed", which clashes with the rule that rest days never break a streak.
+- **Sad trigger (resolved in M5.3):** built as the proposal below, narrowed further: sad shows only when last week was recorded and its goal missed, nothing has been trained yet this week, and no workout is planned or at risk. Worried covers a goal at risk. Original proposal: tie it to "weekly goal at risk" or "last week's goal missed" instead of "4+ days missed", which clashes with the rule that rest days never break a streak.
 - **OpenRouter models:** choose the specific parsing and builder/recap models.
 - **Multiple gyms:** one gym for now; per-gym machine settings later if needed.
 - **XP rules:** decided; see bearbell-architecture.md, section 6a.

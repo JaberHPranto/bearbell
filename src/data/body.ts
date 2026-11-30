@@ -1,6 +1,6 @@
 import type { MeasurementKind } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { checkAwardsQuietly } from './awards';
+import { checkAwardsAndAnnounce } from './awards';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
@@ -23,7 +23,7 @@ export async function saveBodyWeight(store: UserStore, date: string, kg: number)
     (r) => r.deletedAt === null,
   );
   await store.save('bodyWeights', [{ id: existing?.id ?? newId(), date, kg }]);
-  await checkAwardsQuietly(store);
+  await checkAwardsAndAnnounce(store);
 }
 
 export const deleteBodyWeight = (store: UserStore, row: BodyWeight) =>

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
 import { StoreProvider } from '@/data/store-context';
+import { AwardToaster } from '@/features/awards/award-toaster';
 import { PhotoUploader } from '@/features/profile/photo-uploader';
 import { WeekRecordKeeper } from '@/features/today/week-record-keeper';
 import { RestAlarm } from '@/features/workout/rest-alarm';
@@ -23,6 +24,7 @@ function AppLayout() {
         <RestAlarm />
         <WeekRecordKeeper />
         <PhotoUploader />
+        <AwardToaster />
         <Outlet />
       </WorkoutProvider>
     </StoreProvider>

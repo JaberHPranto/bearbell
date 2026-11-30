@@ -64,7 +64,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 - [x] Goal-week streaks (judged against the goal recorded for each week), XP ledger and levels; level card on Profile, streak on Today, XP and level-up on the finished screen (M5.1)
 - [x] Medals (25, 7 ladders) and Kuma badges (12): awarded after a workout, food answer, weigh-in or machine setup, with XP; Profile › Awards with progress; new awards on the finished screen; lifetime totals kept in `session_stats` (M5.2)
-- [ ] Kuma moods, stickers, celebrations
+- [x] Kuma moods on Today (motivated, worried, tired, celebrating, sleeping, sad), stickers, confetti on the finished screen, toasts for awards earned away from a workout (M5.3)
 - [ ] Web Push reminders via `pg_cron` + Edge Function
 
 ## M6 · AI phase 1

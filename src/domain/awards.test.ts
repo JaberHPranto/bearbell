@@ -89,6 +89,8 @@ describe('facts', () => {
     expect(hadPerfectWeek(days, () => 5)).toBe(true);
     expect(hadPerfectWeek(days, () => 3)).toBe(false);
     expect(hadPerfectWeek(days.slice(0, 4), () => 5)).toBe(false);
+    // Two workouts on one day are one day.
+    expect(hadPerfectWeek([...days.slice(0, 4), '2026-11-26'], () => 5)).toBe(false);
   });
   it('reads clean weeks, runs and protein months', () => {
     const day = (date: string, clean = true, protein = false) => ({ date, clean, protein });

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cleanSetup } from '@/domain/setups';
 import type { SetupItem } from '@/domain/workout';
-import { checkAwardsQuietly } from './awards';
+import { checkAwardsAndAnnounce } from './awards';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
@@ -30,5 +30,5 @@ export async function saveSetup(
     return;
   }
   await store.save('exerciseSetups', [{ id: existing?.id ?? newId(), exerciseId, items: cleaned }]);
-  await checkAwardsQuietly(store);
+  await checkAwardsAndAnnounce(store);
 }

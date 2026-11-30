@@ -153,6 +153,23 @@ export async function checkAwards(store: Pick<UserStore, 'db' | 'commit'>): Prom
   return { earned, xp: earned.reduce((n, a) => n + awardXp(a), 0) };
 }
 
+type AwardListener = (earned: AwardStatus[]) => void;
+const listeners = new Set<AwardListener>();
+
+/** Hears awards earned outside a workout (food answers, weigh-ins, setups) so they can be celebrated. */
+export function onAwardsEarned(listener: AwardListener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Like `checkAwardsQuietly`, and tells the toaster; for writes made on ordinary screens. */
+export async function checkAwardsAndAnnounce(
+  store: Pick<UserStore, 'db' | 'commit'>,
+): Promise<void> {
+  const { earned } = await checkAwardsQuietly(store);
+  if (earned.length) for (const listener of listeners) listener(earned);
+}
+
 /** For callers whose own write already succeeded: an award check that fails must not undo or hide it. */
 export const checkAwardsQuietly = (store: Pick<UserStore, 'db' | 'commit'>): Promise<AwardResult> =>
   checkAwards(store).catch(() => ({ earned: [], xp: 0 }));

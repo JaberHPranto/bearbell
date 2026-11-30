@@ -6,6 +6,7 @@ import { type RoutineSummary, useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import { skipRoutine, unskipRoutine, useWeek, type WeekView } from '@/data/week';
 import { useXp } from '@/data/xp';
+import { heroMood } from '@/domain/kuma';
 import { rangeLabel, weekdayShort } from '@/domain/routines';
 import type { Option } from '@/domain/week';
 import { summarise } from '@/domain/workout';
@@ -14,6 +15,7 @@ import { Card } from '@/ui/card';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Kuma, type KumaPose } from '@/ui/kuma';
+import { Sticker } from '@/ui/sticker';
 import { Wordmark } from '@/ui/wordmark';
 import { DailyCheckIn } from '../checkin/daily-check-in';
 import { FoodCard } from '../checkin/food-card';
@@ -125,26 +127,40 @@ function Hero({
   const planned = plan.today.planned;
   const weekend = plan.days.find((d) => d.isToday)?.weekday ?? 1;
 
-  let pose: KumaPose = 'idle';
+  const xp = useXp();
+  const mood = heroMood({
+    today: week.today,
+    goal: plan.goal,
+    trainedDays: plan.trainedDays,
+    trainedToday: plan.today.trainedToday,
+    workoutPlanned: !!planned,
+    lastWeekMissed: xp?.lastWeekMissed ?? false,
+  });
+  const pose: KumaPose = mood.pose;
   let title = weekend >= 6 ? 'Home day' : 'Rest day';
   let line: string | null = 'Rest up. Kuma is guarding the couch.';
   if (planned) {
-    pose = 'motivated';
     title = planned.routine.name;
     line = lines.get(planned.routine.id) ?? null;
   } else if (plan.goalMet) {
-    pose = 'celebrating';
     title = 'Weekly goal hit!';
     line = `${plan.trainedDays} of ${plan.goal} workouts done.`;
   } else if (plan.today.trainedToday) {
-    pose = 'happy';
     title = 'Trained today';
     line = 'Nice work. Rest up, or pick another workout below.';
+  } else if (mood.pose === 'sad') {
+    title = 'Fresh week';
+    line = "Last week's goal slipped by. One workout and Kuma is smiling again.";
+  } else if (mood.pose === 'worried') {
+    line = `${plan.goal - plan.trainedDays} more to hit this week's goal. A weekend workout counts.`;
   }
 
   return (
     <Card className="flex flex-col items-center gap-2 text-center">
-      <Kuma pose={pose} size={170} priority />
+      <div className="relative">
+        <Kuma pose={pose} size={170} priority />
+        {mood.sticker && <Sticker className="absolute -top-1 -right-6">{mood.sticker}</Sticker>}
+      </div>
       {planned && (
         <span className="text-xs font-extrabold tracking-wide text-muted uppercase">Today</span>
       )}

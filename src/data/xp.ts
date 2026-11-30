@@ -41,17 +41,23 @@ export async function xpOps(
   return [];
 }
 
-/** Finished workouts on the phone in one training week, optionally leaving one out. */
+/**
+ * Days trained on the phone in one training week, optionally leaving one workout out. Counted
+ * in days, as the week card is: two workouts on one day make one day toward the goal.
+ */
 async function workoutsInWeek(db: BearbellDb, week: IsoDate, leaveOut?: string): Promise<number> {
   const end = addDays(week, 6);
-  return (await db.sessions.toArray()).filter(
-    (s) =>
-      s.deletedAt === null &&
-      s.status === 'finished' &&
-      s.id !== leaveOut &&
-      s.trainingDate >= week &&
-      s.trainingDate <= end,
-  ).length;
+  const days = (await db.sessions.toArray())
+    .filter(
+      (s) =>
+        s.deletedAt === null &&
+        s.status === 'finished' &&
+        s.id !== leaveOut &&
+        s.trainingDate >= week &&
+        s.trainingDate <= end,
+    )
+    .map((s) => s.trainingDate);
+  return new Set(days).size;
 }
 
 /** The goal that applied to a week: its record, else the active program's. */
@@ -91,7 +97,15 @@ export async function workoutXp(
   for (const id of newRecordIds.slice(0, paidPrs(newRecordIds.length))) await earn('pr', id, XP.pr);
   const week = weekStart(session.trainingDate as IsoDate);
   const goal = await goalOfWeek(db, week);
-  const done = (await workoutsInWeek(db, week, session.id)) + 1;
+  const others = await workoutsInWeek(db, week, session.id);
+  const sameDay = (await db.sessions.toArray()).some(
+    (x) =>
+      x.deletedAt === null &&
+      x.status === 'finished' &&
+      x.id !== session.id &&
+      x.trainingDate === session.trainingDate,
+  );
+  const done = others + (sameDay ? 0 : 1);
   const goalWeek =
     goal !== null && goalReached(done, goal) && (await earn('goal_week', week, XP.goalWeek));
   const before = totalXp((await db.xpEvents.toArray()).filter((e) => e.deletedAt === null));
@@ -126,19 +140,29 @@ export async function deletedWorkoutXp(
 export const cleanDayXp = (db: BearbellDb, date: string, clean: boolean, at: string) =>
   xpOps(db, 'clean_day', date, clean ? { amount: XP.cleanDay, at } : null);
 
-export type XpView = { level: Level; streak: GoalStreak };
+export type XpView = { level: Level; streak: GoalStreak; lastWeekMissed: boolean };
 
 /** Level and goal-week streak, from the ledger on the phone. Undefined while loading. */
 export function useXp(): XpView | undefined {
   const { db } = useStore();
   const today = useTrainingToday();
-  const events = useLiveQuery(
-    async () => (await db.xpEvents.toArray()).filter((e) => e.deletedAt === null),
+  const data = useLiveQuery(
+    async () => ({
+      events: (await db.xpEvents.toArray()).filter((e) => e.deletedAt === null),
+      recorded: await db.programWeeks.toArray(),
+    }),
     [db],
   );
   return useMemo(() => {
-    if (!events) return undefined;
-    const weeks = events.filter((e) => e.source === 'goal_week').map((e) => e.refId);
-    return { level: levelFor(totalXp(events)), streak: goalStreak(weeks, today) };
-  }, [events, today]);
+    if (!data) return undefined;
+    const weeks = data.events.filter((e) => e.source === 'goal_week').map((e) => e.refId);
+    const lastWeek = addDays(weekStart(today), -7);
+    // Only a week that was recorded can have been missed (a fresh install has no last week).
+    const lastWeekMissed = !!recordedWeek(data.recorded, lastWeek) && !weeks.includes(lastWeek);
+    return {
+      level: levelFor(totalXp(data.events)),
+      streak: goalStreak(weeks, today),
+      lastWeekMissed,
+    };
+  }, [data, today]);
 }

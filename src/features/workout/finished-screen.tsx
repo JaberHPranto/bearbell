@@ -2,10 +2,13 @@ import { useNavigate } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { useSyncStatus } from '@/data/store-context';
+import { STICKERS } from '@/domain/kuma';
 import { clock, formatKg } from '@/domain/workout';
 import { XP } from '@/domain/xp';
 import { Button } from '@/ui/button';
+import { Confetti } from '@/ui/confetti';
 import { Kuma } from '@/ui/kuma';
+import { Sticker } from '@/ui/sticker';
 import { AwardArt } from '../awards/art';
 import { DailyCheckIn } from '../checkin/daily-check-in';
 import { recordText } from '../progress/records-text';
@@ -24,6 +27,7 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
   const { xp } = info;
   const leveledUp = xp.level.to.level > xp.level.from.level;
   const pose = leveledUp ? 'flexing' : hasPr ? 'new-pr' : 'celebrating';
+  const celebrate = leveledUp || hasPr || xp.goalWeek || info.awards.length > 0;
 
   const stats = [
     ['Time', clock(info.durationSec)],
@@ -33,6 +37,7 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-center gap-4 px-5 pt-10 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] text-center">
+      {celebrate && <Confetti />}
       <Kuma
         pose={pose}
         size={220}
@@ -51,7 +56,9 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
       >
         <p className="font-display text-2xl font-bold tabular-nums">+{xp.gained} XP</p>
         {leveledUp && (
-          <p className="font-display text-lg font-semibold">Level {xp.level.to.level}!</p>
+          <p className="flex items-center gap-2 font-display text-lg font-semibold">
+            Level {xp.level.to.level}!<Sticker>{STICKERS.gotThis}</Sticker>
+          </p>
         )}
         {xp.goalWeek && (
           <p className="text-sm font-extrabold">Weekly goal hit: +{XP.goalWeek} XP bonus</p>

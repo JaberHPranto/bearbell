@@ -3,7 +3,7 @@ import type { FoodRating, ProteinAnswer } from '@shared/vocab.ts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { countsAsClean, type FoodEntry } from '@/domain/food';
-import { checkAwardsQuietly } from './awards';
+import { checkAwardsAndAnnounce } from './awards';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
@@ -125,7 +125,7 @@ export async function saveFoodLog(store: UserStore, date: string, patch: FoodPat
     saveOp('foodLogs', [row]),
     ...(await cleanDayXp(store.db, date, countsAsClean(row.rating), new Date().toISOString())),
   ]);
-  await checkAwardsQuietly(store);
+  await checkAwardsAndAnnounce(store);
 }
 
 /** Takes a day's answer back (the day can be answered again later), with the XP it paid. */

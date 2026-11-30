@@ -274,17 +274,17 @@ export function hasComeback(trainingDates: readonly string[]): boolean {
   return sorted.some((d, i) => i > 0 && daysBetween(sorted[i - 1] as IsoDate, d as IsoDate) >= 15);
 }
 
-/** A week with at least five workouts whose recorded goal was five or more. */
+/** A week with at least five training days whose recorded goal was five or more. */
 export function hadPerfectWeek(
   trainingDates: readonly string[],
   goalOfWeek: (week: IsoDate) => number | null,
 ): boolean {
-  const perWeek = new Map<IsoDate, number>();
+  const perWeek = new Map<IsoDate, Set<string>>();
   for (const d of trainingDates) {
     const w = weekStart(d as IsoDate);
-    perWeek.set(w, (perWeek.get(w) ?? 0) + 1);
+    perWeek.set(w, (perWeek.get(w) ?? new Set()).add(d));
   }
-  return [...perWeek].some(([week, n]) => n >= 5 && (goalOfWeek(week) ?? 0) >= 5);
+  return [...perWeek].some(([week, days]) => days.size >= 5 && (goalOfWeek(week) ?? 0) >= 5);
 }
 
 type FoodDayLike = { date: string; clean: boolean; protein: boolean };
