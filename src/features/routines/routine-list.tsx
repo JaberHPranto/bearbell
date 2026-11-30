@@ -1,6 +1,7 @@
 import { Add01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { usePrograms } from '@/data/programs';
 import { createRoutine, type RoutineSummary, useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import { rangeLabel, weekdayShort } from '@/domain/routines';
@@ -13,7 +14,9 @@ import { Sheet } from '@/ui/sheet';
 import { MUSCLE_LABEL } from '../exercises/labels';
 
 export function RoutineList() {
-  const routines = useRoutines();
+  const programs = usePrograms();
+  const programId = programs?.active?.id;
+  const routines = useRoutines(programId);
   const [creating, setCreating] = useState(false);
 
   return (
@@ -37,7 +40,7 @@ export function RoutineList() {
         New routine
       </Button>
 
-      <NewRoutineSheet open={creating} onOpenChange={setCreating} />
+      <NewRoutineSheet programId={programId} open={creating} onOpenChange={setCreating} />
     </div>
   );
 }
@@ -74,9 +77,11 @@ function RoutineCard({ summary: { routine, slots } }: { summary: RoutineSummary 
 }
 
 function NewRoutineSheet({
+  programId,
   open,
   onOpenChange,
 }: {
+  programId: string | undefined;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -88,7 +93,8 @@ function NewRoutineSheet({
   async function create() {
     const clean = name.trim();
     if (!clean) return setError('Give it a name.');
-    const id = await createRoutine(store, clean);
+    if (!programId) return;
+    const id = await createRoutine(store, programId, clean);
     onOpenChange(false);
     setName('');
     await navigate({ to: '/routines/$routineId', params: { routineId: id } });

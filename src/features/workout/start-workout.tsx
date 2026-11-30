@@ -1,6 +1,7 @@
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { usePrograms } from '@/data/programs';
 import { useRoutines } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import { planFromRoutine } from '@/data/workouts';
@@ -16,7 +17,8 @@ import { useWorkout } from './workout-store';
 /** Pick what to train: a routine (today's first) or an empty workout. */
 export function StartWorkout() {
   const store = useStore();
-  const routines = useRoutines();
+  const programs = usePrograms();
+  const routines = useRoutines(programs?.active?.id);
   const start = useWorkout((s) => s.start);
   const [busy, setBusy] = useState(false);
   const today = weekday(trainingDate(new Date()));

@@ -78,17 +78,17 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 **Training structure**
 
 - `exercises`: name, equipment (barbell, dumbbell, machine, cable, smith, bodyweight), primary_muscle, secondary_muscles[], is_custom, is_favourite, archived_at, note. Seeded from a hand-made list of commonly used exercises; Pranto can add, edit and delete his own. Deleting an exercise that has history archives it (hidden from pickers, history and PRs kept); one with no history is soft-deleted.
-- `exercise_setups`: exercise_id, items jsonb `[{label, value}]`, gym_id (nullable, for later)
-- `programs`: name, kind (split, full_body, upper_lower), days_per_week, is_active
-- `routines`: program_id, name, weekday (1–7, nullable), position
+- `exercise_setups`: exercise_id, items jsonb `[{label, value}]`. One row per exercise (the app updates it in place); one gym for now, so no `gym_id` yet
+- `programs`: name, kind (split, full_body, upper_lower, addons), days_per_week (the weekly goal; 0 for addons), is_active, position. `addons` is a hidden program that only holds the add-on routine (shrugs, abs, forearms); it is never active or scheduled. No unique index on `is_active`: switching writes both programs together, and the app takes the most recently changed active one if two phones disagree.
+- `routines`: program_id, name, weekday (1–7, nullable; null = not scheduled), position
 - `routine_slots`: routine_id, muscle, min_count, max_count, position
 - `slot_pool_items`: slot_id, exercise_id, is_usual, position
-- `program_weeks`: week_start, program_id (which program and goal applied that week; keeps streaks honest after switching)
-- `week_actions`: week_start, routine_id, action (skipped)
+- `program_weeks`: week_start (a Monday), program_id (nullable, cleared if the program is deleted for good), goal (copied from the program that week, so editing or deleting a program never rewrites streak history). Written when the week is first seen and updated if the active program or its goal changes mid-week
+- `week_actions`: week_start, routine_id, action (skipped). Weeks expire on their own: a missed workout is derived, not stored (see `week`)
 
 **Logging**
 
-- `sessions`: routine_id?, program_id?, training_date, started_at, ended_at, status (active, finished, discarded), note
+- `sessions`: routine_id?, training_date, started_at, ended_at, status (active, finished, discarded), note
 - `session_exercises`: session_id, exercise_id, slot_id?, swapped_from_exercise_id?, is_addon, position
 - `sets`: session_exercise_id, position, kind (warmup, working), weight_kg, reps, completed_at, source (manual, voice, text)
 

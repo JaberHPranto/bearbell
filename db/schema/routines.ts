@@ -11,12 +11,16 @@ import {
 } from 'drizzle-orm/pg-core';
 import { ownerPolicies, syncColumns } from './columns';
 import { exercises, muscleEnum } from './exercises';
+import { programs } from './programs';
 
-/** A workout template, e.g. "Chest · Biceps · Side delts" on Mondays. */
+/** A workout template in a program, e.g. "Chest · Biceps · Side delts" on Mondays. */
 export const routines = pgTable(
   'routines',
   {
     ...syncColumns,
+    programId: uuid('program_id')
+      .notNull()
+      .references(() => programs.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     /** ISO weekday 1–7 the routine is planned for; null = not tied to a day. */
     weekday: smallint('weekday'),
@@ -25,6 +29,7 @@ export const routines = pgTable(
   },
   (t) => [
     index('routines_pull_cursor').on(t.userId, t.updatedAt, t.id),
+    index('routines_program').on(t.programId),
     check('routines_name_length', sql`char_length(${t.name}) between 1 and 80`),
     check('routines_weekday_range', sql`${t.weekday} is null or ${t.weekday} between 1 and 7`),
     ...ownerPolicies(),

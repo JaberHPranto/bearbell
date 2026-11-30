@@ -42,6 +42,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 ## M2 · Plan and Today
 
 - [ ] Programs and weekly split; switch program
+  - [x] Data: programs, program weeks (program + goal per week), week actions, machine setups; routines belong to a program; your 5-day split and a hidden add-ons program are seeded on first run
 - [ ] Flexible week: missed, swap, skip, expiry (domain `week` + tests)
 - [ ] Today screen; machine setups; swaps from pools; add-ons
 

@@ -23,9 +23,13 @@ export type DraftRecord = { key: 'active' | 'finished'; value: unknown; savedAt:
 export class BearbellDb extends Dexie {
   settings!: EntityTable<RowOf<'settings'>, 'id'>;
   exercises!: EntityTable<RowOf<'exercises'>, 'id'>;
+  exerciseSetups!: EntityTable<RowOf<'exerciseSetups'>, 'id'>;
+  programs!: EntityTable<RowOf<'programs'>, 'id'>;
+  programWeeks!: EntityTable<RowOf<'programWeeks'>, 'id'>;
   routines!: EntityTable<RowOf<'routines'>, 'id'>;
   routineSlots!: EntityTable<RowOf<'routineSlots'>, 'id'>;
   slotPoolItems!: EntityTable<RowOf<'slotPoolItems'>, 'id'>;
+  weekActions!: EntityTable<RowOf<'weekActions'>, 'id'>;
   sessions!: EntityTable<RowOf<'sessions'>, 'id'>;
   sessionExercises!: EntityTable<RowOf<'sessionExercises'>, 'id'>;
   sets!: EntityTable<RowOf<'sets'>, 'id'>;
@@ -47,6 +51,14 @@ export class BearbellDb extends Dexie {
       outbox: '++seq, table, [table+rowId]',
       meta: 'key',
       draft: 'key',
+    });
+    // M2: programs, week records, machine setups; routines are looked up by program.
+    this.version(2).stores({
+      routines: 'id, position, programId',
+      programs: 'id, position',
+      programWeeks: 'id, weekStart',
+      weekActions: 'id, weekStart, routineId',
+      exerciseSetups: 'id, exerciseId',
     });
   }
 

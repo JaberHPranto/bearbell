@@ -36,3 +36,13 @@ export const SESSION_STATUSES = ['finished', 'discarded'] as const;
 export const SET_KINDS = ['warmup', 'working'] as const;
 export type SetKind = (typeof SET_KINDS)[number];
 export const SET_SOURCES = ['manual', 'voice', 'text'] as const;
+
+/**
+ * `addons` is a hidden program that only holds the add-on routine (shrugs, abs, forearms);
+ * it is never active or scheduled.
+ */
+export const PROGRAM_KINDS = ['split', 'full_body', 'upper_lower', 'addons'] as const;
+export type ProgramKind = (typeof PROGRAM_KINDS)[number];
+
+export const WEEK_ACTIONS = ['skipped'] as const;
+export type WeekAction = (typeof WEEK_ACTIONS)[number];

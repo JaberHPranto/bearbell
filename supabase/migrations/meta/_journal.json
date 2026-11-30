@@ -29,6 +29,20 @@
       "when": 1796029556441,
       "tag": "20261130090556_m1_sync_and_purge",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796032004202,
+      "tag": "20261130094644_m2_programs",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796032005022,
+      "tag": "20261130094645_m2_sync",
+      "breakpoints": true
     }
   ]
 }

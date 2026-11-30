@@ -20,17 +20,22 @@ export type RoutineTree = {
   pools: Map<string, PoolItem[]>;
 };
 
-/** Live routines in list order, each with its slots (for the summary line). */
-export function useRoutines(): RoutineSummary[] | undefined {
+/** A program's live routines in list order, each with its slots (for the summary line). */
+export function useRoutines(programId: string | undefined): RoutineSummary[] | undefined {
   const { db } = useStore();
   return useLiveQuery(async () => {
-    const [routines, slots] = await Promise.all([db.routines.toArray(), db.routineSlots.toArray()]);
+    if (!programId) return [];
+    const routines = await db.routines.where('programId').equals(programId).toArray();
+    const slots = await db.routineSlots
+      .where('routineId')
+      .anyOf(routines.map((r) => r.id))
+      .toArray();
     const live = ordered(slots);
     return ordered(routines).map((routine) => ({
       routine,
       slots: live.filter((s) => s.routineId === routine.id),
     }));
-  }, [db]);
+  }, [db, programId]);
 }
 
 /** `null` once loaded if the routine doesn't exist (or was deleted); `undefined` while loading. */
@@ -53,12 +58,17 @@ export function useRoutineTree(routineId: string): RoutineTree | null | undefine
 
 // ── Routines ─────────────────────────────────────────────────────────────────────────────
 
-export async function createRoutine(store: UserStore, name: string): Promise<string> {
+export async function createRoutine(
+  store: UserStore,
+  programId: string,
+  name: string,
+): Promise<string> {
   const id = newId();
-  const existing = await store.db.routines.toArray();
+  const existing = await store.db.routines.where('programId').equals(programId).toArray();
   await store.save('routines', [
     {
       id,
+      programId,
       name: name.trim(),
       weekday: null,
       position: nextPosition(ordered(existing)),

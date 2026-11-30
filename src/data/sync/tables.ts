@@ -1,5 +1,8 @@
 import {
+  exerciseSetups,
   exercises,
+  programs,
+  programWeeks,
   routineSlots,
   routines,
   sessionExercises,
@@ -7,6 +10,7 @@ import {
   sets,
   settings,
   slotPoolItems,
+  weekActions,
 } from '@db/schema';
 import { getTableColumns, getTableName, type Table } from 'drizzle-orm';
 import { createSelectSchema } from 'drizzle-zod';
@@ -19,9 +23,13 @@ import type { z } from 'zod';
 const definitions = {
   settings,
   exercises,
+  exerciseSetups,
+  programs,
+  programWeeks,
   routines,
   routineSlots,
   slotPoolItems,
+  weekActions,
   sessions,
   sessionExercises,
   sets,
@@ -33,9 +41,13 @@ export const SYNC_TABLES = Object.keys(definitions) as SyncTableName[];
 const rowSchemas = {
   settings: createSelectSchema(settings),
   exercises: createSelectSchema(exercises),
+  exerciseSetups: createSelectSchema(exerciseSetups),
+  programs: createSelectSchema(programs),
+  programWeeks: createSelectSchema(programWeeks),
   routines: createSelectSchema(routines),
   routineSlots: createSelectSchema(routineSlots),
   slotPoolItems: createSelectSchema(slotPoolItems),
+  weekActions: createSelectSchema(weekActions),
   sessions: createSelectSchema(sessions),
   sessionExercises: createSelectSchema(sessionExercises),
   sets: createSelectSchema(sets),
