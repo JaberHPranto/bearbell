@@ -151,6 +151,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - Quick log can only name exercises already in the library; an unknown name is shown as "no exercise called…" and skipped.
 - Voice uses Chrome's own speech recognition, which needs a network connection and asks for the microphone once; the text is sent to the AI exactly like typed text (the audio never is).
 - The Voice Logger badge now has a way to progress, but still only counts the sets in the phone's 12-week window.
+- Weekly recap: shown on Today only from Saturday to Monday; older recaps are stored (synced) but have no screen yet. Two phones could both write one for the same week; the unique index rejects the second, the same class as daily and food logs.
 - The ai function was only smoke-tested in Node with stubs (no Deno here, no real OpenRouter call).
 
 ### Awards

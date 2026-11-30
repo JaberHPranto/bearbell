@@ -61,7 +61,7 @@ async function workoutsInWeek(db: BearbellDb, week: IsoDate, leaveOut?: string):
 }
 
 /** The goal that applied to a week: its record, else the active program's. */
-async function goalOfWeek(db: BearbellDb, week: IsoDate): Promise<number | null> {
+export async function goalOfWeek(db: BearbellDb, week: IsoDate): Promise<number | null> {
   const recorded = recordedWeek(await db.programWeeks.toArray(), week);
   if (recorded) return recorded.goal;
   const active = (await db.programs.toArray()).find((p) => p.deletedAt === null && p.isActive);

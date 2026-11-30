@@ -23,6 +23,7 @@ import { FoodCard } from '../checkin/food-card';
 import { MUSCLE_LABEL } from '../exercises/labels';
 import { useStartWorkout } from '../workout/use-start-routine';
 import { useWorkout } from '../workout/workout-store';
+import { RecapCard } from './recap-card';
 import { streakText } from './streak-text';
 import { WeekStrip } from './week-strip';
 
@@ -48,6 +49,8 @@ export function TodayScreen() {
       ) : programs && !programs.active ? (
         <NoProgram />
       ) : null}
+
+      {!draft && <RecapCard />}
 
       {week && !draft && <MissedDayCard week={week} busy={busy} onStart={begin} />}
 

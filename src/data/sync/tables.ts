@@ -19,6 +19,7 @@ import {
   settings,
   slotPoolItems,
   weekActions,
+  weeklyRecaps,
   xpEvents,
 } from '@db/schema';
 import { getTableColumns, getTableName, type Table } from 'drizzle-orm';
@@ -51,6 +52,7 @@ const definitions = {
   xpEvents,
   sessionStats,
   awards,
+  weeklyRecaps,
 } as const;
 
 export type SyncTableName = keyof typeof definitions;
@@ -78,6 +80,7 @@ const rowSchemas = {
   xpEvents: createSelectSchema(xpEvents),
   sessionStats: createSelectSchema(sessionStats),
   awards: createSelectSchema(awards),
+  weeklyRecaps: createSelectSchema(weeklyRecaps),
 } satisfies Record<SyncTableName, z.ZodType>;
 
 export type RowOf<T extends SyncTableName> = z.infer<(typeof rowSchemas)[T]>;

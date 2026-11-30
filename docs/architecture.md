@@ -199,6 +199,11 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 - `src/domain/missed-day.ts`: when a planned workout was missed this week, the one left alone the longest (never done counts as longest; a missed one wins a tie over today's) is suggested; nothing is shown when today's own workout is the best choice, nothing was missed or you already trained today. The `missed_day` feature only words the line (one sentence, must name the workout, 8 s timeout); the phone shows its own sentence first and when the model fails. The AI sentence is cached on the phone per day and pick (`meta`).
 - `src/domain/swap.ts`: the swap sheet ranks the slot's pool by days since each exercise was last done (longest first, never-logged last, usual picks win ties) and shows the reason. No model call.
 
+**Weekly recap**
+
+- `src/domain/recap.ts` builds every fact for a Monday-to-Sunday week on the phone (workouts, volume, muscles, records, goal, food/energy averages); the `recap` feature only writes the words (headline, highlights, tip), so the model never calculates or sees raw history.
+- The result is stored once per week in the synced `weekly_recaps` table (one live row per `week_start`), so it is written once, read offline and never asked for twice. Today shows the card on Saturday and Sunday (written on the first look, if the week has a workout) and on Monday (read-only, last week's). A failed AI call stores nothing and shows a retry.
+
 ## 6a. XP and levels (decided)
 
 | Event                     | XP                                                                  |
