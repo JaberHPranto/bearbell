@@ -75,6 +75,16 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 - [x] Weekly recap
 - [x] Settings › AI: per-feature switches, monthly budget, cost this month, recent failures (Profile › AI)
 
+## M6.5 · Plan rework (decided 1 Dec, not started)
+
+- [ ] Data: `program_days` table, routines without program or weekday, `is_addon`, week actions by weekday; migration of existing routines, add-ons and skips (+ SQL checks)
+- [ ] Domain `week` per day: a routine on two days, sessions fill days (own date, then earliest open), extras (+ tests)
+- [ ] Plan › Week: Mon–Sun always; tap a rest day to place a routine from the library (or make a new one); tap a planned day to edit, change or make it rest; planned days vs goal hint
+- [ ] Plan › Routines: the library with "used on" (program · day), duplicate, delete with a warning; add-ons explained
+- [ ] Program templates: Empty, 5-day split, Upper/Lower 4-day, Push/Pull/Legs, Full body 3-day (reuse routines with the same name)
+- [ ] Start as a bottom sheet: today's, missed, rest of the week, all routines; Pick exercises (opens the picker on an empty workout)
+- [ ] Update Today, missed-day helper, demo history, bootstrap seed, docs and the testing guide
+
 ## M7 · Polish
 
 - [ ] Onboarding, empty states, dark-theme pass, JSON export

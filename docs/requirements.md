@@ -63,13 +63,13 @@ _Last updated: 29 Nov 2026 (brand, stickers and badges added)_
 
 Bottom tab bar with 5 items, plus a settings icon in the top bar.
 
-| Tab                       | Purpose                                                                                                                                                                                                         |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home (Today)**          | Kuma in current mood · this week's days (Mon–Fri workouts, weekend "Home") · big "Start [today's workout]" card · one suggestion · recent PRs · daily log entry                                                 |
-| **Progress**              | Stats (sessions, sets, total lifted) · per-exercise strength charts · weekly volume · muscle map / muscle-group split · activity heatmap · session history · PR feed                                            |
-| **Start** (centre button) | Start from a routine, an empty workout, or "choose a focus". Becomes **Resume** while a workout is running.                                                                                                     |
-| **Plan**                  | Switch at top: **Routines \| Exercises**. Active program and program switcher, the week's split, routines built from muscle slots, add-ons · exercise library with search, filter, favourites, custom exercises |
-| **Profile**               | Level and XP · medals, badges, achievements · bodyweight trend · measurements · progress photos                                                                                                                 |
+| Tab                       | Purpose                                                                                                                                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home (Today)**          | Kuma in current mood · this week's days (Mon–Fri workouts, weekend "Home") · big "Start [today's workout]" card · one suggestion · recent PRs · daily log entry                                                                                                         |
+| **Progress**              | Stats (sessions, sets, total lifted) · per-exercise strength charts · weekly volume · muscle map / muscle-group split · activity heatmap · session history · PR feed                                                                                                    |
+| **Start** (centre button) | A bottom sheet over the current page: today's planned routine, missed ones, the rest of the week, all routines; or start from **Pick exercises** (or "choose a focus", Later). Becomes **Resume** while a workout is running.                                           |
+| **Plan**                  | Switch at top: **Week \| Routines \| Exercises**. Week: active program with switcher, Mon–Sun, tap a day to place a routine or make it rest · Routines: the library, where each is used, add-ons · Exercises: library with search, filter, favourites, custom exercises |
+| **Profile**               | Level and XP · medals, badges, achievements · bodyweight trend · measurements · progress photos                                                                                                                                                                         |
 
 ---
 
@@ -140,18 +140,22 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 - Shrugs, abs and forearms are done whenever he feels like it.
 - Some weeks drop to 4 days, or switch to 3-day full body or 4-day upper/lower.
 
-**Programs**
+**Routines and programs (decided 1 Dec 2026, built in M6.5)**
 
-- Several saved programs, one active: 5-day split (default), 4-day split, 3-day full body, 4-day upper/lower
-- Switching is one tap; the weekly goal follows the active program (5, 4 or 3)
-- Streaks count against the goal that was active that week
-- Workouts map to weekdays (Mon–Fri), but days are **flexible**:
+- A **routine** is one workout's recipe (e.g. "Chest · Biceps · Side delts", "Upper", "Legs"). Routines live in one **library**, independent of any program, so a routine is built once and reused.
+- A **program** is a week: for each of the **seven days**, one routine or rest. It owns no routines, it only places them. The same routine can sit on several days (Upper on Mon and Thu) and in several programs.
+- Editing a routine changes it everywhere it is used. **Duplicate** makes a variant ("Chest B") when that's not wanted.
+- Deleting a routine first shows where it is used ("5-day split · Mon, Upper/Lower · Thu") and makes those days rest; past workouts keep their history. Deleting a program removes only its week, never routines.
+- Several saved programs, one active; switching is one tap. Each program has a weekly goal (the streak target). When the planned days and the goal differ, the Plan screen says so ("2 days planned, goal 4").
+- **Templates** when creating a program: Empty, 5-day split, Upper/Lower 4-day, Push/Pull/Legs, Full body 3-day. A template places routines from the library when one with the same name exists, and creates the missing ones with sensible muscle slots.
+- Streaks count against the goal that was active that week.
+- Days are **flexible**:
   - Today always shows the day's planned workout first
-  - A missed workout stays available for the rest of the week: do it instead of today's (one tap, "Do Legs instead"), do it later, or skip it
-  - Swapping just exchanges the two; the skipped one becomes the "missed" one
-  - Missed workouts expire at the end of the week (no carry-over into next week)
-  - Any workout counts toward the weekly goal; a Saturday session counts as an extra
-  - A muscle-coverage row shows which of the week's workouts are done, missed or still to do, and how long since a muscle group was last trained (e.g. "Legs last trained 8 days ago")
+  - A missed day stays available for the rest of the week: do it instead of today's, do it later, or skip it
+  - A workout of a routine fills that routine's planned day: today's if it is planned today, otherwise its earliest open day this week (missed first). A routine on two days needs two workouts
+  - Missed days expire at the end of the week (no carry-over)
+  - Any workout counts toward the weekly goal, including ones not in the plan (an extra, a Saturday session, "Pick exercises")
+  - "How long since" each muscle group was last trained is shown on Progress
 
 **Routines built from muscle slots**
 
@@ -159,11 +163,11 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 - Each slot has a **pool** of interchangeable exercises (e.g. upper chest: incline DB press, incline machine, Smith incline, incline barbell)
 - The usual picks are prefilled; swapping inside a slot during a workout is one tap from the pool, and the choice is remembered for next time
 - Each exercise keeps its own history, PRs and machine setup
-- The AI "choose a focus" builder uses slots and pools to fill a workout
+- The "choose a focus" builder (Later) uses slots and pools to fill a workout
 
 **Add-ons**
 
-- Shrugs, abs and forearms as one-tap add-ons at the end of any workout; no planning needed; still tracked in Progress
+- Shrugs, abs and forearms as one-tap add-ons at the end of any workout; no planning needed; still tracked in Progress. Add-ons are a routine marked as the add-on list ("Quick extras you can add to any workout")
 
 **Library**
 

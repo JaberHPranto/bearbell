@@ -86,6 +86,15 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 - `program_weeks`: week_start (a Monday), program_id (nullable, cleared if the program is deleted for good), goal (copied from the program that week, so editing or deleting a program never rewrites streak history). Written when the week is first seen and updated if the active program or its goal changes mid-week
 - `week_actions`: week_start, routine_id, action (skipped). Weeks expire on their own: a missed workout is derived, not stored (see `week`)
 
+**Planned change (M6.5): routines independent of programs**
+
+- `routines`: loses `program_id` and `weekday`; gains `is_addon` (the add-on list). The hidden `addons` program goes away.
+- New `program_days`: program_id, weekday (1–7), routine_id. One live row per program and weekday (unique partial index); a missing row is rest. Sync table (`syncColumns`, `ownerPolicies`, `enable_sync`, purge). Deleting a routine soft-deletes its day rows in the same batch.
+- `week_actions`: keyed by `weekday` instead of `routine_id` (skip "Wednesday" this week), since one routine can be on two days.
+- `sessions.routine_id`, `program_weeks`, records, XP and history are unchanged.
+- Migration (one custom SQL step, in order): create `program_days` from every live routine with a program and a weekday; mark the add-on routine `is_addon`; move `week_actions` to the routine's weekday; then drop the old columns and the addons program. Both phones need the new app version before they sync again (single user, PWA update prompt).
+- `domain/week` becomes per day: each planned day is done (matched to a session), today, upcoming, missed or skipped. A session of routine R fills R's day on its own date if planned there, else R's earliest open day this week (missed before upcoming). Sessions that fill no day are extras. Tests cover a routine on two days, a swap, a skip and an extra.
+
 **Logging**
 
 - `sessions`: routine_id?, training_date, started_at, ended_at, status (active, finished, discarded), note
@@ -234,6 +243,7 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 | **M4 · Daily, food, body** | Daily log, food check-in, bodyweight, measurements, private photos                                                                                                                    | Full daily loop                      |
 | **M5 · Habits and Kuma**   | Streaks, XP, medals, badges, Kuma moods and stickers, Web Push reminders                                                                                                              | The fun layer                        |
 | **M6 · AI phase 1**        | Quick log, smart swap, missed-day helper, weekly recap, AI settings                                                                                                                   | AI features                          |
+| **M6.5 · Plan rework**     | Routine library independent of programs, seven-day week with reusable routines, templates, Start as a bottom sheet                                                                    | Planning makes sense                 |
 | **M7 · Polish**            | Onboarding, dark-theme pass, empty states, JSON export, backup script                                                                                                                 | Ready for daily use                  |
 | Later                      | Choose a focus, Ask Kuma                                                                                                                                                              | AI phase 2                           |
 

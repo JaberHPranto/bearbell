@@ -189,6 +189,13 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - Demo history (Profile › Diagnostics) can only be loaded before the first real workout, and goes through the real finish path, so it earns records, XP and awards. Food answers and weigh-ins are written directly and don't pay food XP. "Remove demo history" takes everything back; it syncs to the server like any other data.
 - Theme: the choice is saved in Settings (synced) and in localStorage for the pre-paint script, so another device picks it up after its first sync.
 
+### Plan rework (M6.5) — defaults to confirm
+
+- The weekly goal stays manual, with a hint when it differs from the planned days (not set automatically).
+- A routine can sit on several days of one program (Upper Mon + Thu); at most one routine per day.
+- Programs no longer have unscheduled "extras": anything off the plan is started from the library in the Start sheet and still counts toward the goal.
+- "Choose a focus" stays in Later; the Start sheet gets "Pick exercises" now.
+
 ## Not yet verified on a real device
 
 - [ ] Quick log by voice on the S24 (microphone prompt, a spoken set, the confirm list)
