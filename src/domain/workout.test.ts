@@ -5,12 +5,14 @@ import {
   canSwap,
   clock,
   finishedRows,
+  hasOpenSet,
   matchPrevious,
   moveExercise,
   newDraft,
   type PreviousSet,
   parseReps,
   parseWeight,
+  removeLastOpenSet,
   restLeft,
   setKind,
   setKindsOf,
@@ -354,5 +356,24 @@ describe('usual picks after a swap', () => {
   it('changes nothing when either is not in the pool', () => {
     expect(usualAfterSwap(pool, 'bench', 'nope')).toEqual([]);
     expect(usualAfterSwap(pool, 'nope', 'incline')).toEqual([]);
+  });
+});
+
+describe('removeLastOpenSet', () => {
+  it('drops the last unticked working set, never a ticked one', () => {
+    const start = draftWith(['warmup', 'working', 'working'] as never);
+    const first = ex(start, 0);
+    const r = toggleSetDone(start, first.id, first.sets[1]?.id ?? '', T0, [prev('working', 60, 8)]);
+    if (!r.ok) throw new Error('could not tick');
+    const d = r.draft;
+    const once = removeLastOpenSet(d, ex(d, 0).id);
+    expect(ex(once, 0).sets.map((s) => [s.kind, s.doneAt !== null])).toEqual([
+      ['warmup', false],
+      ['working', true],
+    ]);
+    const twice = removeLastOpenSet(once, ex(once, 0).id);
+    expect(ex(twice, 0).sets.map((s) => s.kind)).toEqual(['working']);
+    expect(hasOpenSet(ex(twice, 0))).toBe(false);
+    expect(removeLastOpenSet(twice, ex(twice, 0).id)).toBe(twice);
   });
 });

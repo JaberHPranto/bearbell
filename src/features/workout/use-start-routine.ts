@@ -16,7 +16,8 @@ export function useStartWorkout() {
   async function run(plan: () => Promise<WorkoutPlan>, pick = false) {
     setBusy(true);
     try {
-      await start(await plan());
+      // Pick exercises: choose first, then the countdown (the workout screen starts it).
+      await start(await plan(), { countdown: !pick });
       await navigate({ to: '/workout', search: pick ? { pick: true } : {} });
     } finally {
       setBusy(false);

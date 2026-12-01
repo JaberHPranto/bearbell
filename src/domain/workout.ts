@@ -239,6 +239,17 @@ export function removeSet(draft: WorkoutDraft, exerciseId: string, setId: string
   }));
 }
 
+/** "− Set": removes the last set that isn't ticked yet (working first, else a warm-up). */
+export function removeLastOpenSet(draft: WorkoutDraft, exerciseId: string): WorkoutDraft {
+  const exercise = draft.exercises.find((e) => e.id === exerciseId);
+  const open = exercise?.sets.filter((s) => s.doneAt === null) ?? [];
+  const last = open.filter((s) => s.kind === 'working').at(-1) ?? open.at(-1);
+  return last ? removeSet(draft, exerciseId, last.id) : draft;
+}
+
+/** Whether "− Set" has something to remove. */
+export const hasOpenSet = (e: DraftExercise) => e.sets.some((s) => s.doneAt === null);
+
 export function setKind(
   draft: WorkoutDraft,
   exerciseId: string,

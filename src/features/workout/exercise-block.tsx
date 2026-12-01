@@ -5,6 +5,7 @@ import {
   RepeatIcon,
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { newId } from '@/data/ids';
 import type { PreviousPerformance } from '@/data/workouts';
@@ -15,12 +16,14 @@ import {
   type DraftExercise,
   type DraftSet,
   formatKg,
+  hasOpenSet,
   matchPrevious,
   moveExercise,
   type PreviousSet,
   parseReps,
   parseWeight,
   removeExercise,
+  removeLastOpenSet,
   removeSet,
   type SetupItem,
   setKind,
@@ -182,23 +185,26 @@ export function ExerciseBlock({
       </div>
 
       <ol className="flex flex-col gap-1">
-        {exercise.sets.map((set, i) => (
-          <SetRow
-            key={set.id}
-            set={set}
-            label={labels[i] ?? ''}
-            exerciseName={name}
-            previous={prevBySet[i]}
-            hint={suggestion(exercise.sets, i, previous?.sets)}
-            problem={problem?.setId === set.id ? problem.reason : null}
-            onChange={(patch) => {
-              setProblem(null);
-              update((d) => updateSet(d, exercise.id, set.id, patch));
-            }}
-            onToggle={() => toggle(set)}
-            onMenu={() => setMenuSetId(set.id)}
-          />
-        ))}
+        <AnimatePresence initial={false}>
+          {exercise.sets.map((set, i) => (
+            <SetRow
+              key={set.id}
+              set={set}
+              label={labels[i] ?? ''}
+              exerciseName={name}
+              previous={prevBySet[i]}
+              hint={suggestion(exercise.sets, i, previous?.sets)}
+              problem={problem?.setId === set.id ? problem.reason : null}
+              onChange={(patch) => {
+                setProblem(null);
+                update((d) => updateSet(d, exercise.id, set.id, patch));
+              }}
+              onToggle={() => toggle(set)}
+              onMenu={() => setMenuSetId(set.id)}
+              onRemove={() => update((d) => removeSet(d, exercise.id, set.id))}
+            />
+          ))}
+        </AnimatePresence>
       </ol>
 
       {problem && (
@@ -208,6 +214,15 @@ export function ExerciseBlock({
       )}
 
       <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Remove the last unticked set of ${name}`}
+          disabled={!hasOpenSet(exercise)}
+          onClick={() => update((d) => removeLastOpenSet(d, exercise.id))}
+        >
+          − Set
+        </Button>
         <Button
           variant="soft"
           size="sm"
@@ -290,7 +305,11 @@ type SetRowProps = {
   onChange: (patch: { weightKg?: number | null; reps?: number | null }) => void;
   onToggle: () => void;
   onMenu: () => void;
+  /** Swipe left: remove the set (not once it's ticked). */
+  onRemove: () => void;
 };
+
+const SWIPE_REMOVE_PX = 72;
 
 function SetRow({
   set,
@@ -302,70 +321,95 @@ function SetRow({
   onChange,
   onToggle,
   onMenu,
+  onRemove,
 }: SetRowProps) {
   const done = set.doneAt !== null;
   const setName = `${exerciseName}, ${label === 'W' ? 'warm-up' : `set ${label}`}`;
   return (
-    <li className={cn(GRID, 'rounded-tile p-0.5', done && 'bg-ember-soft')}>
-      <button
-        type="button"
-        onClick={onMenu}
-        aria-label={`${setName} options`}
-        className={cn(
-          'flex h-11 items-center justify-center rounded-xl font-display text-base font-bold active:bg-sub',
-          label === 'W' ? 'text-ember-ink' : 'text-ink',
-        )}
+    <motion.li
+      layout
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.18 }}
+      className="relative overflow-hidden rounded-tile"
+    >
+      {!done && (
+        <span
+          aria-hidden
+          className="absolute inset-0 flex items-center justify-end rounded-tile bg-danger/15 pr-4 text-sm font-extrabold text-danger"
+        >
+          Remove
+        </span>
+      )}
+      <motion.div
+        drag={done ? false : 'x'}
+        dragDirectionLock
+        dragConstraints={{ left: 0, right: 0 }}
+        dragElastic={{ left: 0.5, right: 0 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.x < -SWIPE_REMOVE_PX) onRemove();
+        }}
+        className={cn(GRID, 'relative rounded-tile p-0.5', done ? 'bg-ember-soft' : 'bg-surface')}
       >
-        {label}
-      </button>
-      <button
-        type="button"
-        disabled={!previous || done}
-        onClick={() => previous && onChange({ weightKg: previous.weightKg, reps: previous.reps })}
-        aria-label={
-          previous
-            ? `Use previous: ${formatKg(previous.weightKg)} kg × ${previous.reps}`
-            : 'No previous set'
-        }
-        className="flex h-11 min-w-0 items-center truncate rounded-xl px-1 text-left text-sm font-bold text-muted tabular-nums enabled:active:bg-sub"
-      >
-        {previous ? `${formatKg(previous.weightKg)} × ${previous.reps}` : '—'}
-      </button>
-      <NumberCell
-        label={`${setName} weight in kg`}
-        value={set.weightKg}
-        placeholder={hint?.weightKg != null ? formatKg(hint.weightKg) : '–'}
-        parse={parseWeight}
-        format={formatKg}
-        inputMode="decimal"
-        invalid={problem === 'missing-weight'}
-        readOnly={done}
-        onCommit={(weightKg) => onChange({ weightKg })}
-      />
-      <NumberCell
-        label={`${setName} reps`}
-        value={set.reps}
-        placeholder={hint?.reps != null ? String(hint.reps) : '–'}
-        parse={parseReps}
-        format={String}
-        inputMode="numeric"
-        invalid={problem === 'missing-reps'}
-        readOnly={done}
-        onCommit={(reps) => onChange({ reps })}
-      />
-      <button
-        type="button"
-        aria-pressed={done}
-        aria-label={`${setName} done`}
-        onClick={onToggle}
-        className={cn(
-          'flex size-11 items-center justify-center rounded-xl border-2 transition active:scale-95',
-          done ? 'border-ember bg-ember text-[#2e211b]' : 'border-line text-muted',
-        )}
-      >
-        <Icon icon={Tick02Icon} size={22} strokeWidth={done ? 3 : 2.2} />
-      </button>
-    </li>
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label={`${setName} options`}
+          className={cn(
+            'flex h-11 items-center justify-center rounded-xl font-display text-base font-bold active:bg-sub',
+            label === 'W' ? 'text-ember-ink' : 'text-ink',
+          )}
+        >
+          {label}
+        </button>
+        <button
+          type="button"
+          disabled={!previous || done}
+          onClick={() => previous && onChange({ weightKg: previous.weightKg, reps: previous.reps })}
+          aria-label={
+            previous
+              ? `Use previous: ${formatKg(previous.weightKg)} kg × ${previous.reps}`
+              : 'No previous set'
+          }
+          className="flex h-11 min-w-0 items-center truncate rounded-xl px-1 text-left text-sm font-bold text-muted tabular-nums enabled:active:bg-sub"
+        >
+          {previous ? `${formatKg(previous.weightKg)} × ${previous.reps}` : '—'}
+        </button>
+        <NumberCell
+          label={`${setName} weight in kg`}
+          value={set.weightKg}
+          placeholder={hint?.weightKg != null ? formatKg(hint.weightKg) : '–'}
+          parse={parseWeight}
+          format={formatKg}
+          inputMode="decimal"
+          invalid={problem === 'missing-weight'}
+          readOnly={done}
+          onCommit={(weightKg) => onChange({ weightKg })}
+        />
+        <NumberCell
+          label={`${setName} reps`}
+          value={set.reps}
+          placeholder={hint?.reps != null ? String(hint.reps) : '–'}
+          parse={parseReps}
+          format={String}
+          inputMode="numeric"
+          invalid={problem === 'missing-reps'}
+          readOnly={done}
+          onCommit={(reps) => onChange({ reps })}
+        />
+        <button
+          type="button"
+          aria-pressed={done}
+          aria-label={`${setName} done`}
+          onClick={onToggle}
+          className={cn(
+            'flex size-11 items-center justify-center rounded-xl border-2 transition active:scale-95',
+            done ? 'border-ember bg-ember text-[#2e211b]' : 'border-line text-muted',
+          )}
+        >
+          <Icon icon={Tick02Icon} size={22} strokeWidth={done ? 3 : 2.2} />
+        </button>
+      </motion.div>
+    </motion.li>
   );
 }
 

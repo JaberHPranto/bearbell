@@ -35,7 +35,10 @@ type WorkoutState = {
   justFinished: FinishedInfo | null;
   /** True right after starting, while the 5-second "ready" countdown shows (not persisted). */
   countingDown: boolean;
-  start(plan: WorkoutPlan): Promise<void>;
+  /** `countdown: false` for Pick exercises: it counts down after the exercises are picked. */
+  start(plan: WorkoutPlan, options?: { countdown?: boolean }): Promise<void>;
+  /** Shows the countdown now (Pick exercises, once something is picked). */
+  startCountdown(): void;
   /** Ends the countdown; the workout's clock starts now, not when Start was tapped. */
   beginNow(): void;
   /** Every edit goes through here as a pure domain function; the result is persisted. */
@@ -64,7 +67,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
     justFinished: null,
     countingDown: false,
 
-    async start(plan) {
+    async start(plan, options) {
       const restSeconds = await restDefaultSeconds(store);
       const draft = newDraft(
         {
@@ -77,7 +80,11 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
         },
         newId,
       );
-      set({ draft, justFinished: null, countingDown: true });
+      set({ draft, justFinished: null, countingDown: options?.countdown ?? true });
+    },
+
+    startCountdown() {
+      if (get().draft) set({ countingDown: true });
     },
 
     beginNow() {

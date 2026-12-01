@@ -62,6 +62,11 @@ export function WorkoutScreen({
   const setups = useSetups();
   const countingDown = useWorkout((s) => s.countingDown);
   const beginNow = useWorkout((s) => s.beginNow);
+  const startCountdown = useWorkout((s) => s.startCountdown);
+  // Pick exercises starts empty with the picker open; the countdown follows the first pick.
+  const [countdownAfterPick, setCountdownAfterPick] = useState(
+    () => openPicker && draft.exercises.length === 0,
+  );
   const [picking, setPicking] = useState(
     () => openPicker && draft.exercises.length === 0 && !countingDown,
   );
@@ -161,6 +166,10 @@ export function WorkoutScreen({
             draft.sessionId,
           );
           update((d) => addExercises(d, items, newId));
+          if (countdownAfterPick && items.length > 0) {
+            setCountdownAfterPick(false);
+            startCountdown();
+          }
         }}
       />
       <FinishSheet draft={draft} open={finishing} onOpenChange={setFinishing} />
