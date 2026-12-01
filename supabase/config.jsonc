@@ -283,13 +283,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-in is by 6-digit code, so the "magic link" email (the one sent to an existing user)
+      // must show {{ .Token }} instead of a link. Production needs the same text pasted into
+      // Dashboard › Authentication › Email Templates › Magic Link (config.jsonc only affects local).
+      "template": {
+        "magic_link": {
+          "subject": "Your Bearbell code",
+          "content_path": "./supabase/templates/magic_link.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
