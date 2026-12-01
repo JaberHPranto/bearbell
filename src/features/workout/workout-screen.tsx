@@ -121,7 +121,11 @@ export function WorkoutScreen({
             <h1 className="truncate font-display text-[20px] leading-tight font-bold">
               {draft.title}
             </h1>
-            <Elapsed startedAt={draft.startedAt} />
+            {countdownAfterPick || countingDown ? (
+              <span className="text-[13px] font-bold text-muted">Not started</span>
+            ) : (
+              <Elapsed startedAt={draft.startedAt} />
+            )}
           </div>
           <Button size="sm" onClick={() => setFinishing(true)}>
             Finish
