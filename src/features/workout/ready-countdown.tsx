@@ -104,33 +104,47 @@ export function ReadyCountdown({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.85, opacity: 0 }}
                 transition={spring.snappy}
-                className="block font-display text-[clamp(320px,66dvh,520px)] leading-[0.8] font-bold text-ember tabular-nums"
+                className={
+                  left > 0
+                    ? 'block font-display text-[clamp(320px,66dvh,520px)] leading-[0.8] font-bold text-ember tabular-nums'
+                    : 'block font-display text-[clamp(120px,32vw,180px)] leading-none font-bold text-ember'
+                }
               >
-                {left > 0 ? left : 'Go'}
+                {left > 0 ? left : 'Go!'}
               </motion.span>
             </AnimatePresence>
           </div>
-          <motion.div
-            className="relative z-10 [grid-area:1/1] translate-y-[24%]"
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ ...spring.soft, delay: 0.1 }}
-          >
-            {/* A boxer's bob: small sway with the guard up. */}
-            <motion.div
-              animate={{ y: [0, -7, 0], rotate: [-2.5, 2.5, -2.5] }}
-              transition={{ duration: 0.9, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-            >
-              <Kuma pose="motivated" size={250} priority alt="Kuma with his guard up, ready" />
-            </motion.div>
-          </motion.div>
+          <AnimatePresence>
+            {left > 0 && (
+              <motion.div
+                key="kuma"
+                exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
+                className="relative z-10 [grid-area:1/1] translate-y-[24%]"
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ ...spring.soft, delay: 0.1 }}
+              >
+                {/* A boxer's bob: small sway with the guard up. */}
+                <motion.div
+                  animate={{ y: [0, -7, 0], rotate: [-2.5, 2.5, -2.5] }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Number.POSITIVE_INFINITY,
+                    ease: 'easeInOut',
+                  }}
+                >
+                  <Kuma pose="motivated" size={250} priority alt="Kuma with his guard up, ready" />
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-sub">
           <motion.div
             className="h-full rounded-full bg-ember"
-            initial={{ width: '100%' }}
-            animate={{ width: '0%' }}
+            initial={{ width: '0%' }}
+            animate={{ width: '100%' }}
             transition={{ duration: SECONDS, ease: 'linear' }}
           />
         </div>
