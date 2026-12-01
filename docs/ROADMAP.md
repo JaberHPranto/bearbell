@@ -41,7 +41,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## M2 · Plan and Today
 
-- [ ] Programs and weekly split; switch program
+- [x] Programs and weekly split; switch program
   - [x] Plan shows the active program as the week (Mon–Fri rows, weekends only if planned); switch in one tap; create (empty or a copy), edit goal, duplicate, delete
   - [x] Data: programs, program weeks (program + goal per week), week actions, machine setups; routines belong to a program; your 5-day split and a hidden add-ons program are seeded on first run
 - [x] Flexible week: missed, swap, skip, expiry (domain `week` + tests, built from real weeks); "days since" per muscle group
