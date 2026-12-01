@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router';
+import { ThemeSync } from '@/app/theme';
 import { StoreProvider } from '@/data/store-context';
 import { AwardToaster } from '@/features/awards/award-toaster';
 import { PhotoUploader } from '@/features/profile/photo-uploader';
@@ -21,6 +22,7 @@ function AppLayout() {
   return (
     <StoreProvider userId={session.user.id} fallback={<Splash />}>
       <WorkoutProvider>
+        <ThemeSync />
         <RestAlarm />
         <WeekRecordKeeper />
         <PhotoUploader />

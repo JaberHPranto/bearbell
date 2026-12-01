@@ -78,6 +78,7 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 ## M7 · Polish
 
 - [ ] Onboarding, empty states, dark-theme pass, JSON export
+- [x] Feedback pass (1 Dec): thumbs-up Kuma on the code step; icon-only Start button; Today decluttered (missed/planned choices moved to the Start screen, "Last trained" moved to Progress); consistency heatmap with a day sheet (workout, how it felt, food); folder shortcuts (Routines, History, Awards, Body); theme switch in Profile › Appearance; demo history in Profile › Diagnostics; Motion transitions and micro-interactions
 
 ## Later
 

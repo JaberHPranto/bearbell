@@ -182,6 +182,12 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
   counts). Kuma looks worried and says "Almost there!"; it never blocks anything.
 - Confetti is skipped for people who ask for reduced motion.
 
+### Today and demo history (1 Dec feedback pass)
+
+- Consistency heatmap cells are about 26 px, under the 44 px touch-target rule; accepted for a calendar grid (the day sheet opens on tap, and each cell has a spoken label). Revisit if taps miss on the S24.
+- Demo history (Profile › Diagnostics) can only be loaded before the first real workout, and goes through the real finish path, so it earns records, XP and awards. Food answers and weigh-ins are written directly and don't pay food XP. "Remove demo history" takes everything back; it syncs to the server like any other data.
+- Theme: the choice is saved in Settings (synced) and in localStorage for the pre-paint script, so another device picks it up after its first sync.
+
 ## Not yet verified on a real device
 
 - [ ] Quick log by voice on the S24 (microphone prompt, a spoken set, the confirm list)

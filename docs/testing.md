@@ -4,6 +4,8 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 
 ## How to use this guide
 
+- **Sample data:** on an account with no workouts, Profile › Diagnostics › Load demo history writes eight weeks of workouts, check-ins, food and weigh-ins (about a minute). Remove it there before logging for real.
+
 - **Where:** `pnpm dev` on a computer for most checks; the installed PWA on the S24 for anything marked 📱. Use `pnpm build && pnpm preview` for service worker, install and offline checks, since the dev server doesn't register one.
 - **Fresh start:** to test first-run behaviour, sign out and clear the site data (DevTools › Application › Clear storage), or use a new local user.
 - **Two phones or two browsers:** sync checks marked ⇄ need a second signed-in browser profile.
@@ -21,7 +23,8 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 4. **Install (production build).** In Chrome: Install app. It opens full screen with the Bearbell icon.
 5. **Update prompt.** Deploy a new build with the app open: an update prompt appears, and accepting it reloads into the new version.
 6. **Ping.** On Profile, press "Ping" in Diagnostics: the `hello` function answers.
-7. **Theme.** Switch the phone between light and dark: tokens follow, text on ember buttons is dark ink.
+7. **Theme.** Profile › Appearance: System, Light and Dark switch at once and survive a reload; System follows the phone. Text on ember buttons stays dark ink in both themes.
+8. **Motion.** Tab switches fade in, Today's cards rise in order, the tab pill slides, folders lift their sticker on tap, heatmap cells pop in. With the phone's "remove animations" on, movement is replaced by fades.
 
 ## M1 · Log a workout
 
@@ -39,8 +42,8 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 
 1. **First-run seed.** Your 5-day split exists as the active program; a hidden add-ons program exists.
 2. **Plan.** The week shows Mon–Fri rows (weekends only if planned). Switch program in one tap; create an empty program and a copy; edit the weekly goal; duplicate; delete.
-3. **Today.** Kuma and the Mon–Sun strip show; today's workout starts in one tap; weekly goal and "days since" per muscle group are shown.
-4. **Flexible week.** Skip today's workout and bring it back. Miss a day (or move the clock): the missed workout can be done instead ("do X instead"). Expired plans disappear after the week ends.
+3. **Today.** Kuma, the week card and goal, food card, consistency heatmap and four folder shortcuts (Routines, History, Awards, Body) show; today's workout starts in one tap. Tap a heatmap day: a sheet shows that day's workout (sets, volume, top set per exercise, Open workout), how it felt and food; an empty day shows sleeping Kuma.
+4. **Flexible week.** The center Start button lists today's routine first, then missed ones (with Skip), planned, done and skipped ones, each labelled. Skip a missed workout and bring it back from Today. Expired plans disappear after the week ends. "Last trained" per muscle group is on Progress.
 5. **Swap.** In a workout, swap an exercise with another from the same slot's pool; it's allowed only until a set is ticked. In the swap sheet the list is ordered by how long since each exercise was last done, with a reason (M6).
 6. **Machine setups.** Save a seat/pin setting "for next time" and "just today". Next workout shows the saved one.
 7. **Add-ons.** Add a one-tap add-on chip to a workout.

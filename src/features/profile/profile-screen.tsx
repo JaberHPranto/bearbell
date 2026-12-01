@@ -3,6 +3,7 @@ import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
 import { Kuma } from '@/ui/kuma';
 import { AiCard } from './ai-card';
+import { AppearanceCard } from './appearance-card';
 import { AwardsLink } from './awards-link';
 import { Diagnostics } from './diagnostics';
 import { FoodSettingsCard } from './food-settings';
@@ -25,6 +26,7 @@ export function ProfileScreen({ email }: { email: string | undefined }) {
         </div>
       </Card>
       <LevelCard />
+      <AppearanceCard />
       <AwardsLink />
       <WeightCard />
       <MeasurementsCard />

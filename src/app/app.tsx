@@ -1,4 +1,5 @@
 import { RouterProvider } from '@tanstack/react-router';
+import { MotionConfig } from 'motion/react';
 import { useEffect } from 'react';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { Splash } from '@/ui/splash';
@@ -18,8 +19,11 @@ function RoutedApp() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <RoutedApp />
-    </AuthProvider>
+    // Every animation falls back to a plain fade when the phone asks for reduced motion.
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <RoutedApp />
+      </AuthProvider>
+    </MotionConfig>
   );
 }

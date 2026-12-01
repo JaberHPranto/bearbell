@@ -1,6 +1,7 @@
 import { Fire02Icon } from '@hugeicons/core-free-icons';
 import { Link } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { motion } from 'motion/react';
+import { type ReactNode, useMemo } from 'react';
 import { useMissedDay } from '@/data/missed-day';
 import { usePrograms } from '@/data/programs';
 import { type RoutineSummary, useRoutines } from '@/data/routines';
@@ -8,14 +9,13 @@ import { useStore } from '@/data/store-context';
 import { skipRoutine, unskipRoutine, useWeek, type WeekView } from '@/data/week';
 import { useXp } from '@/data/xp';
 import { heroMood } from '@/domain/kuma';
-import { rangeLabel, weekdayShort } from '@/domain/routines';
-import type { Option } from '@/domain/week';
+import { rangeLabel } from '@/domain/routines';
 import { summarise } from '@/domain/workout';
 import { Button, buttonVariants } from '@/ui/button';
 import { Card } from '@/ui/card';
-import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Kuma, type KumaPose } from '@/ui/kuma';
+import { riseItem, spring, staggerList } from '@/ui/motion';
 import { Sticker } from '@/ui/sticker';
 import { Wordmark } from '@/ui/wordmark';
 import { DailyCheckIn } from '../checkin/daily-check-in';
@@ -23,6 +23,8 @@ import { FoodCard } from '../checkin/food-card';
 import { MUSCLE_LABEL } from '../exercises/labels';
 import { useStartWorkout } from '../workout/use-start-routine';
 import { useWorkout } from '../workout/workout-store';
+import { ConsistencyCard } from './consistency-card';
+import { Hub } from './hub';
 import { RecapCard } from './recap-card';
 import { streakText } from './streak-text';
 import { WeekStrip } from './week-strip';
@@ -37,51 +39,78 @@ export function TodayScreen() {
   const { begin, busy } = useStartWorkout();
 
   return (
-    <div className="flex flex-col gap-3">
-      <header className="flex items-center px-1">
+    <motion.div
+      variants={staggerList}
+      initial="hidden"
+      animate="show"
+      className="flex flex-col gap-3"
+    >
+      <motion.header variants={riseItem} className="flex items-center px-1">
         <Wordmark className="text-[25px]" />
-      </header>
+      </motion.header>
 
-      {draft ? (
-        <ResumeCard title={draft.title} doneSets={summarise(draft).doneSets} />
-      ) : week ? (
-        <Hero week={week} lines={lines} busy={busy} onStart={begin} />
-      ) : programs && !programs.active ? (
-        <NoProgram />
-      ) : null}
+      <Rise>
+        {draft ? (
+          <ResumeCard title={draft.title} doneSets={summarise(draft).doneSets} />
+        ) : week ? (
+          <Hero week={week} lines={lines} busy={busy} onStart={begin} />
+        ) : programs && !programs.active ? (
+          <NoProgram />
+        ) : null}
+      </Rise>
 
-      {!draft && <RecapCard />}
-
-      {week && !draft && <MissedDayCard week={week} busy={busy} onStart={begin} />}
-
-      {week && !draft && (week.plan.today.trainedToday || !week.plan.today.planned) && (
-        <Card className="flex flex-col gap-3">
-          <h2 className="font-display text-lg font-semibold">
-            {week.plan.today.trainedToday ? 'How did training feel?' : 'How are you today?'}
-          </h2>
-          <DailyCheckIn date={week.plan.days.find((d) => d.isToday)?.date ?? ''} />
-        </Card>
+      {week && !draft && (
+        <Rise>
+          <MissedDayCard week={week} busy={busy} onStart={begin} />
+        </Rise>
       )}
-
-      <FoodCard />
+      {!draft && (
+        <Rise>
+          <RecapCard />
+        </Rise>
+      )}
 
       {week && (
-        <>
+        <Rise>
           <WeekCard week={week} />
-          {!draft && <Options week={week} lines={lines} busy={busy} onStart={begin} />}
+        </Rise>
+      )}
+      {week && (
+        <Rise>
           <SkippedList week={week} />
-          <Recency week={week} />
-        </>
+        </Rise>
       )}
 
-      {!draft && (
-        <Button variant="ghost" disabled={busy} onClick={() => begin(null)}>
-          Start an empty workout
-        </Button>
+      {week && !draft && (week.plan.today.trainedToday || !week.plan.today.planned) && (
+        <Rise>
+          <Card className="flex flex-col gap-3">
+            <h2 className="font-display text-lg font-semibold">
+              {week.plan.today.trainedToday ? 'How did training feel?' : 'How are you today?'}
+            </h2>
+            <DailyCheckIn date={week.plan.days.find((d) => d.isToday)?.date ?? ''} />
+          </Card>
+        </Rise>
       )}
-    </div>
+
+      <Rise>
+        <FoodCard />
+      </Rise>
+      <Rise>
+        <ConsistencyCard />
+      </Rise>
+      <Rise>
+        <Hub />
+      </Rise>
+    </motion.div>
   );
 }
+
+/** One block of Today rising into place after the one above it. */
+const Rise = ({ children }: { children: ReactNode }) => (
+  <motion.div variants={riseItem} className="empty:hidden">
+    {children}
+  </motion.div>
+);
 
 const slotLines = (routines: RoutineSummary[]) =>
   new Map(
@@ -153,7 +182,7 @@ function Hero({
     line = `${plan.trainedDays} of ${plan.goal} workouts done.`;
   } else if (plan.today.trainedToday) {
     title = 'Trained today';
-    line = 'Nice work. Rest up, or pick another workout below.';
+    line = 'Nice work. Rest up, or tap Start for another round.';
   } else if (mood.pose === 'sad') {
     title = 'Fresh week';
     line = "Last week's goal slipped by. One workout and Kuma is smiling again.";
@@ -163,10 +192,24 @@ function Hero({
 
   return (
     <Card className="flex flex-col items-center gap-2 text-center">
-      <div className="relative">
+      <motion.div
+        className="relative"
+        initial={{ scale: 0.85, y: 10 }}
+        animate={{ scale: 1, y: 0 }}
+        transition={spring.soft}
+      >
         <Kuma pose={pose} size={170} priority />
-        {mood.sticker && <Sticker className="absolute -top-1 -right-6">{mood.sticker}</Sticker>}
-      </div>
+        {mood.sticker && (
+          <motion.span
+            className="absolute -top-1 -right-6"
+            initial={{ scale: 0, rotate: -20 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ ...spring.snappy, delay: 0.25 }}
+          >
+            <Sticker>{mood.sticker}</Sticker>
+          </motion.span>
+        )}
+      </motion.div>
       {planned && (
         <span className="text-xs font-extrabold tracking-wide text-muted uppercase">Today</span>
       )}
@@ -188,15 +231,32 @@ function Hero({
 
 /** One line when a missed workout would be a better choice than today's. The choice stays yours. */
 function MissedDayCard({ week, busy, onStart }: { week: WeekView } & StartProps) {
+  const store = useStore();
   const suggestion = useMissedDay(week);
   if (!suggestion) return null;
   const { pick, line } = suggestion;
   return (
     <Card className="flex flex-col gap-2 p-3">
       <p className="px-1 text-sm font-extrabold">{line}</p>
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onStart(pick.routineId)}>
-        Do {pick.name}
-      </Button>
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          disabled={busy}
+          onClick={() => onStart(pick.routineId)}
+        >
+          Do {pick.name}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Skip ${pick.name} this week`}
+          onClick={() => skipRoutine(store, pick.routineId, week.plan.weekStart)}
+        >
+          Skip
+        </Button>
+      </div>
     </Card>
   );
 }
@@ -224,9 +284,11 @@ function WeekCard({ week }: { week: WeekView }) {
         aria-valuenow={Math.min(plan.trainedDays, plan.goal)}
         className="h-2 overflow-hidden rounded-full bg-sub"
       >
-        <div
-          className="h-full rounded-full bg-ember transition-[width]"
-          style={{ width: `${pct}%` }}
+        <motion.div
+          className="h-full rounded-full bg-ember"
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ ...spring.soft, delay: 0.2 }}
         />
       </div>
       {xp && (
@@ -236,75 +298,6 @@ function WeekCard({ week }: { week: WeekView }) {
         </p>
       )}
     </Card>
-  );
-}
-
-const KIND_TEXT: Record<Option['kind'], string> = {
-  missed: 'Missed',
-  early: 'Planned',
-  extra: 'Extra',
-};
-
-function Options({
-  week,
-  lines,
-  busy,
-  onStart,
-}: { week: WeekView; lines: Map<string, string> } & StartProps) {
-  const store = useStore();
-  const { plan } = week;
-  const options = plan.today.options;
-  if (options.length === 0) return null;
-  const hasPlanned = plan.today.planned !== null;
-
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-xs font-extrabold tracking-wide text-muted uppercase">
-        {hasPlanned ? 'Or do instead' : 'You could do'}
-      </h2>
-      {options.map(({ state, kind }) => {
-        const day = weekdayShort(state.routine.weekday);
-        return (
-          <Card key={state.routine.id} className="flex flex-col gap-2 p-3">
-            <div className="flex flex-col gap-0.5 px-1">
-              <span className="truncate font-display text-[17px] font-semibold">
-                {state.routine.name}
-              </span>
-              <span className="text-[13px] font-bold text-muted">
-                {KIND_TEXT[kind]}
-                {day ? ` · ${day}` : ''}
-                {lines.get(state.routine.id) ? ` · ${lines.get(state.routine.id)}` : ''}
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                variant={kind === 'missed' ? 'primary' : 'secondary'}
-                size="sm"
-                className="flex-1"
-                disabled={busy}
-                onClick={() => onStart(state.routine.id)}
-              >
-                {kind === 'missed' && hasPlanned ? `Do ${state.routine.name} instead` : 'Start'}
-              </Button>
-              {kind === 'missed' && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Skip ${state.routine.name} this week`}
-                  onClick={() => skipRoutine(store, state.routine.id, plan.weekStart)}
-                >
-                  Skip
-                </Button>
-              )}
-            </div>
-          </Card>
-        );
-      })}
-      <p className="px-1 text-[13px] font-bold text-muted">
-        Missed workouts stay available until the week ends. Any workout counts toward your goal of{' '}
-        {plan.goal}.
-      </p>
-    </section>
   );
 }
 
@@ -332,52 +325,5 @@ function SkippedList({ week }: { week: WeekView }) {
         </span>
       ))}
     </section>
-  );
-}
-
-// ── Last trained ─────────────────────────────────────────────────────────────────────────
-
-const GROUP_NAME = {
-  chest: 'Chest',
-  back: 'Back',
-  shoulders: 'Shoulders',
-  arms: 'Arms',
-  legs: 'Legs',
-  core: 'Core',
-} as const;
-
-function Recency({ week }: { week: WeekView }) {
-  const { recency } = week;
-  if (recency.every((r) => r.daysAgo === null)) return null;
-  const stalest = Math.max(...recency.map((r) => r.daysAgo ?? -1));
-  return (
-    <Card className="flex flex-col gap-2">
-      <h2 className="font-display text-lg font-semibold">Last trained</h2>
-      <ul className="grid grid-cols-3 gap-2">
-        {recency.map(({ group, daysAgo }) => {
-          const text =
-            daysAgo === null
-              ? 'not yet'
-              : daysAgo === 0
-                ? 'today'
-                : `${daysAgo} day${daysAgo === 1 ? '' : 's'} ago`;
-          const stale = daysAgo !== null && daysAgo === stalest && daysAgo >= 5;
-          return (
-            <li
-              key={group}
-              className={cn(
-                'flex flex-col rounded-tile bg-sub px-2.5 py-2',
-                stale && 'bg-ember-soft',
-              )}
-            >
-              <span className="text-[13px] font-extrabold">{GROUP_NAME[group]}</span>
-              <span className={cn('text-xs font-bold text-muted', stale && 'text-ember-ink')}>
-                {text}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
   );
 }

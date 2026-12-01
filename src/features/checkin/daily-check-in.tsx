@@ -3,7 +3,7 @@ import { useStore } from '@/data/store-context';
 import { cn } from '@/ui/cn';
 import { Kuma, type KumaPose } from '@/ui/kuma';
 
-const FACES: { value: number; pose: KumaPose; label: string }[] = [
+export const FACES: { value: number; pose: KumaPose; label: string }[] = [
   { value: 1, pose: 'sad', label: 'Rough' },
   { value: 2, pose: 'tired', label: 'Meh' },
   { value: 3, pose: 'idle', label: 'OK' },
@@ -11,7 +11,7 @@ const FACES: { value: number; pose: KumaPose; label: string }[] = [
   { value: 5, pose: 'flexing', label: 'Great' },
 ];
 
-const SCALES = [
+export const SCALES = [
   { key: 'energy', label: 'Energy', options: ['Low', 'OK', 'High'] },
   { key: 'sleep', label: 'Sleep', options: ['Poor', 'OK', 'Good'] },
   { key: 'soreness', label: 'Soreness', options: ['None', 'Some', 'A lot'] },

@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { AnimatePresence, motion } from 'motion/react';
 import { FinishedScreen } from '@/features/workout/finished-screen';
 import { StartWorkout } from '@/features/workout/start-workout';
 import { WorkoutScreen } from '@/features/workout/workout-screen';
@@ -15,7 +16,24 @@ function WorkoutRoute() {
   const finished = useWorkout((s) => s.justFinished);
 
   if (status === 'loading') return null;
-  if (draft) return <WorkoutScreen draft={draft} />;
-  if (finished) return <FinishedScreen info={finished} />;
-  return <StartWorkout />;
+  const step = draft ? 'train' : finished ? 'finished' : 'pick';
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={step}
+        initial={{ opacity: 0, x: 24 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -24 }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {draft ? (
+          <WorkoutScreen draft={draft} />
+        ) : finished ? (
+          <FinishedScreen info={finished} />
+        ) : (
+          <StartWorkout />
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
 }

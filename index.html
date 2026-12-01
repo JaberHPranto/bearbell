@@ -9,8 +9,8 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Bearbell</title>
     <script>
-      // Set the theme before first paint to avoid a flash. The saved setting (later from the
-      // settings table) wins; until then, follow the system.
+      // Set the theme before first paint to avoid a flash. ThemeSync (src/app/theme.tsx) keeps
+      // this key in step with the synced setting; "system" or nothing follows the phone.
       (() => {
         const saved = localStorage.getItem('bearbell:theme');
         const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

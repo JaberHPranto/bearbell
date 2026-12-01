@@ -138,46 +138,6 @@ export function LineChart({
   );
 }
 
-export type HeatCell = { date: string; trained: boolean; future: boolean };
-
-/** A week per column, Monday at the top. */
-export function Heatmap({ weeks, summary }: { weeks: HeatCell[][]; summary: string }) {
-  return (
-    <div role="img" aria-label={summary} className="flex gap-1.5">
-      <div
-        aria-hidden
-        className="grid grid-rows-7 gap-1 pt-0 text-[10px] font-extrabold text-muted"
-      >
-        {['M', '', 'W', '', 'F', '', 'S'].map((d, i) => (
-          <span key={`${d}${i === 0 ? 'm' : i}`} className="flex size-[22px] items-center">
-            {d}
-          </span>
-        ))}
-      </div>
-      <div className="flex flex-1 justify-between gap-1">
-        {weeks.map((week) => (
-          <div key={week[0]?.date} className="grid grid-rows-7 gap-1">
-            {week.map((cell) => (
-              <span
-                key={cell.date}
-                aria-hidden
-                className={cn(
-                  'size-[22px] rounded-md',
-                  cell.trained
-                    ? 'bg-ember'
-                    : cell.future
-                      ? 'border border-dashed border-line'
-                      : 'bg-sub',
-                )}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export type FoodCell = { date: string; rating: FoodRating | null; future: boolean };
 
 /** Food calendar: a week per column, Monday at the top. Colours follow the Today food dots. */

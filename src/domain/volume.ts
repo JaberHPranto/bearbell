@@ -78,26 +78,6 @@ export function muscleSplit(
     .sort((a, b) => b.sets - a.sets);
 }
 
-export type HeatCell = { date: IsoDate; trained: boolean; future: boolean };
-
-/**
- * A calendar grid for the last `weeks` weeks: one column per week (oldest first), seven days
- * per column Monday to Sunday.
- */
-export function trainingHeatmap(
-  trainedDates: ReadonlySet<string>,
-  today: IsoDate,
-  weeks: number,
-): HeatCell[][] {
-  const first = addDays(weekStart(today), -7 * (weeks - 1));
-  return Array.from({ length: weeks }, (_, w) =>
-    Array.from({ length: 7 }, (_, d) => {
-      const date = addDays(first, w * 7 + d);
-      return { date, trained: trainedDates.has(date), future: daysBetween(today, date) > 0 };
-    }),
-  );
-}
-
 export type StrengthPoint = { date: IsoDate; e1rm: number };
 
 /** Best estimated 1RM per training day for one exercise, oldest first (working sets, 1–12 reps). */

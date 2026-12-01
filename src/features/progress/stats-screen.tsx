@@ -5,17 +5,17 @@ import { type RecordEntry, useLoggedSets, useRecords } from '@/data/stats';
 import { cleanDaysPerWeek, foodCalendar, proteinDays, tagTrends } from '@/domain/food';
 import { currentBests } from '@/domain/records';
 import { trainingDate } from '@/domain/time';
-import { muscleSplit, strengthSeries, trainingHeatmap, weeklyVolume } from '@/domain/volume';
+import { muscleSplit, strengthSeries, weeklyVolume } from '@/domain/volume';
 import { formatKg } from '@/domain/workout';
 import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
 import { inputClass } from '@/ui/field';
 import { GROUP_LABEL } from '../exercises/labels';
-import { BarChart, FoodCalendar, Heatmap, LineChart, shortDate } from './charts';
+import { BarChart, FoodCalendar, LineChart, shortDate } from './charts';
+import { RecencyCard } from './recency-card';
 import { recordText } from './records-text';
 
 const VOLUME_WEEKS = 8;
-const HEAT_WEEKS = 12;
 const SPLIT_DAYS = 28;
 
 export function StatsScreen() {
@@ -27,10 +27,6 @@ export function StatsScreen() {
 
   const volume = useMemo(() => weeklyVolume(sets ?? [], today, VOLUME_WEEKS), [sets, today]);
   const split = useMemo(() => muscleSplit(sets ?? [], today, SPLIT_DAYS), [sets, today]);
-  const heat = useMemo(
-    () => trainingHeatmap(new Set((sets ?? []).map((s) => s.trainingDate)), today, HEAT_WEEKS),
-    [sets, today],
-  );
 
   if (!sets || !records) return null;
   if (sets.length === 0) {
@@ -41,7 +37,6 @@ export function StatsScreen() {
     );
   }
 
-  const trainedDays = new Set(sets.map((s) => s.trainingDate)).size;
   const splitTotal = split.reduce((n, g) => n + g.sets, 0);
 
   return (
@@ -64,16 +59,7 @@ export function StatsScreen() {
         </p>
       </Card>
 
-      <Card className="flex flex-col gap-3">
-        <h2 className="font-display text-lg font-semibold">Training days</h2>
-        <Heatmap
-          weeks={heat}
-          summary={`Training calendar for the last ${HEAT_WEEKS} weeks: ${trainedDays} training days`}
-        />
-        <p className="text-[13px] font-bold text-muted">
-          {trainedDays} training day{trainedDays === 1 ? '' : 's'} in the last {HEAT_WEEKS} weeks.
-        </p>
-      </Card>
+      <RecencyCard />
 
       <Card className="flex flex-col gap-3">
         <h2 className="font-display text-lg font-semibold">Muscle split</h2>

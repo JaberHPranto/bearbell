@@ -69,36 +69,41 @@ export function useSessionList(): SessionListItem[] | undefined {
   }, [db]);
 }
 
+/** One workout in full, or null if it doesn't exist (or was deleted). */
+export async function loadSessionDetail(
+  db: UserStore['db'],
+  sessionId: string,
+): Promise<SessionDetail | null> {
+  const session = await db.sessions.get(sessionId);
+  if (!session || session.deletedAt) return null;
+  const entries = (await db.sessionExercises.where('sessionId').equals(sessionId).toArray())
+    .filter((e) => e.deletedAt === null)
+    .sort((a, b) => a.position - b.position);
+  const sets = (
+    await db.sets
+      .where('sessionExerciseId')
+      .anyOf(entries.map((e) => e.id))
+      .toArray()
+  )
+    .filter((s) => s.deletedAt === null)
+    .sort((a, b) => a.position - b.position);
+  return {
+    session,
+    title: await titleOf({ db }, session),
+    entries: entries.map((e) => ({
+      id: e.id,
+      exerciseId: e.exerciseId,
+      slotId: e.slotId,
+      isAddon: e.isAddon,
+      sets: sets.filter((s) => s.sessionExerciseId === e.id),
+    })),
+  };
+}
+
 /** One workout in full; null once loaded if it doesn't exist, undefined while loading. */
 export function useSessionDetail(sessionId: string): SessionDetail | null | undefined {
-  const store = useStore();
-  const { db } = store;
-  return useLiveQuery(async () => {
-    const session = await db.sessions.get(sessionId);
-    if (!session || session.deletedAt) return null;
-    const entries = (await db.sessionExercises.where('sessionId').equals(sessionId).toArray())
-      .filter((e) => e.deletedAt === null)
-      .sort((a, b) => a.position - b.position);
-    const sets = (
-      await db.sets
-        .where('sessionExerciseId')
-        .anyOf(entries.map((e) => e.id))
-        .toArray()
-    )
-      .filter((s) => s.deletedAt === null)
-      .sort((a, b) => a.position - b.position);
-    return {
-      session,
-      title: await titleOf(store, session),
-      entries: entries.map((e) => ({
-        id: e.id,
-        exerciseId: e.exerciseId,
-        slotId: e.slotId,
-        isAddon: e.isAddon,
-        sets: sets.filter((s) => s.sessionExerciseId === e.id),
-      })),
-    };
-  }, [db, sessionId]);
+  const { db } = useStore();
+  return useLiveQuery(() => loadSessionDetail(db, sessionId), [db, sessionId]);
 }
 
 /**

@@ -1,8 +1,10 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useId, useState } from 'react';
 import { z } from 'zod';
 import { sendSignInCode, verifySignInCode } from '@/data/auth';
 import { Button } from '@/ui/button';
 import { Kuma } from '@/ui/kuma';
+import { spring } from '@/ui/motion';
 import { Wordmark } from '@/ui/wordmark';
 
 const emailSchema = z.email('Enter a valid email.');
@@ -49,7 +51,17 @@ export function SignInScreen() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6 py-10">
       <div className="flex flex-col items-center gap-2 text-center">
-        <Kuma pose={isCode ? 'listening' : 'waving'} size={200} priority />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step.name}
+            initial={{ opacity: 0, scale: 0.85, rotate: -4 }}
+            animate={{ opacity: 1, scale: 1, rotate: 0 }}
+            exit={{ opacity: 0, scale: 0.85, rotate: 4 }}
+            transition={spring.soft}
+          >
+            <Kuma pose={isCode ? 'thumbs-up' : 'waving'} size={200} priority />
+          </motion.div>
+        </AnimatePresence>
         <Wordmark className="text-4xl" />
         <p className="text-muted font-bold">
           {isCode ? `We sent a 6-digit code to ${step.email}.` : 'Sign in to start lifting.'}
@@ -74,11 +86,21 @@ export function SignInScreen() {
           className="h-14 rounded-tile border border-line bg-surface px-4 text-lg font-bold text-ink outline-none focus:border-ember"
           placeholder={isCode ? '••••••' : 'you@example.com'}
         />
-        {error && (
-          <p id={errorId} role="alert" className="text-sm font-bold text-danger">
-            {error}
-          </p>
-        )}
+        <AnimatePresence>
+          {error && (
+            <motion.p
+              id={errorId}
+              role="alert"
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: [6, -4, 2, 0] }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="text-sm font-bold text-danger"
+            >
+              {error}
+            </motion.p>
+          )}
+        </AnimatePresence>
         <Button type="submit" disabled={busy} className="mt-2 h-14">
           {busy ? 'Please wait…' : isCode ? 'Sign in' : 'Send code'}
         </Button>

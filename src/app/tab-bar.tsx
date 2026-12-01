@@ -5,8 +5,10 @@ import {
   TaskDaily01Icon,
   UserCircleIcon,
 } from '@hugeicons/core-free-icons';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { motion } from 'motion/react';
 import { Icon, type IconSvgElement } from '@/ui/icon';
+import { spring } from '@/ui/motion';
 
 type Tab = { to: '/' | '/progress' | '/plan' | '/profile'; label: string; icon: IconSvgElement };
 
@@ -19,42 +21,61 @@ const RIGHT: Tab[] = [
   { to: '/profile', label: 'Profile', icon: UserCircleIcon },
 ];
 
-function TabLink({ tab }: { tab: Tab }) {
+const isActive = (path: string, to: Tab['to']) =>
+  to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`);
+
+function TabLink({ tab, active }: { tab: Tab; active: boolean }) {
   return (
     <Link
       to={tab.to}
-      activeOptions={{ exact: tab.to === '/' }}
-      className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-extrabold text-muted data-[status=active]:bg-ember-soft data-[status=active]:text-ember-ink"
+      aria-current={active ? 'page' : undefined}
+      className="relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-extrabold text-muted aria-[current=page]:text-ember-ink"
     >
-      <Icon icon={tab.icon} size={22} />
-      {tab.label}
+      {active && (
+        <motion.span
+          layoutId="tab-pill"
+          transition={spring.snappy}
+          aria-hidden
+          className="absolute inset-0 -z-0 rounded-2xl bg-ember-soft"
+        />
+      )}
+      <motion.span
+        className="relative flex flex-col items-center gap-0.5"
+        whileTap={{ scale: 0.9 }}
+        transition={spring.snappy}
+      >
+        <Icon icon={tab.icon} size={22} strokeWidth={active ? 2 : 1.6} />
+        {tab.label}
+      </motion.span>
     </Link>
   );
 }
 
 /** Bottom navigation with Start raised in the middle, where the thumb is. */
 export function TabBar() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur"
     >
-      <div className="mx-auto flex max-w-lg items-end gap-1">
+      <div className="mx-auto flex max-w-lg items-center gap-1">
         {LEFT.map((t) => (
-          <TabLink key={t.to} tab={t} />
+          <TabLink key={t.to} tab={t} active={isActive(path, t.to)} />
         ))}
-        <div className="flex flex-1 flex-col items-center gap-0.5">
-          <Link
-            to="/workout"
-            aria-label="Start workout"
-            className="-mt-7 flex size-[58px] items-center justify-center rounded-[20px] bg-ember text-[#2e211b] shadow-[0_4px_0_var(--ember-shadow)] active:translate-y-[2px]"
-          >
-            <Icon icon={Dumbbell01Icon} size={28} strokeWidth={2.2} />
-          </Link>
-          <span className="text-[11px] font-extrabold text-muted">Start</span>
+        <div className="flex flex-1 justify-center">
+          <motion.div whileTap={{ scale: 0.9, y: 2 }} transition={spring.snappy}>
+            <Link
+              to="/workout"
+              aria-label="Start workout"
+              className="-mt-5 flex size-[54px] items-center justify-center rounded-[18px] bg-ember text-[#2e211b] shadow-[0_4px_0_var(--ember-shadow)]"
+            >
+              <Icon icon={Dumbbell01Icon} size={24} strokeWidth={1.6} />
+            </Link>
+          </motion.div>
         </div>
         {RIGHT.map((t) => (
-          <TabLink key={t.to} tab={t} />
+          <TabLink key={t.to} tab={t} active={isActive(path, t.to)} />
         ))}
       </div>
     </nav>

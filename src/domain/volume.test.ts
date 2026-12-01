@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from './time';
-import {
-  type LoggedSet,
-  muscleSplit,
-  strengthSeries,
-  trainingHeatmap,
-  weeklyVolume,
-} from './volume';
+import { type LoggedSet, muscleSplit, strengthSeries, weeklyVolume } from './volume';
 
 const TODAY = isoDate('2026-11-30'); // a Monday
 
@@ -74,18 +68,6 @@ describe('muscleSplit', () => {
 
   it('is all zeros with no sets', () => {
     expect(muscleSplit([], TODAY, 28).every((g) => g.sets === 0 && g.share === 0)).toBe(true);
-  });
-});
-
-describe('trainingHeatmap', () => {
-  it('has a column per week, Monday to Sunday, marking trained and future days', () => {
-    const grid = trainingHeatmap(new Set(['2026-11-30', '2026-11-25']), TODAY, 2);
-    expect(grid).toHaveLength(2);
-    expect(grid[0]?.[0]?.date).toBe('2026-11-23');
-    expect(grid[1]?.[0]?.date).toBe('2026-11-30');
-    expect(grid[0]?.[2]).toMatchObject({ date: '2026-11-25', trained: true, future: false });
-    expect(grid[1]?.[0]).toMatchObject({ trained: true, future: false });
-    expect(grid[1]?.[1]).toMatchObject({ trained: false, future: true });
   });
 });
 
