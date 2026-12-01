@@ -91,8 +91,12 @@ export function ReadyCountdown({
           </motion.div>
         )}
 
-        <div className="relative mt-2 min-h-0 flex-1">
-          <div aria-hidden className="absolute inset-x-[-20px] -top-12 flex justify-center">
+        {/* One stage: the count and Kuma share the same centre, the count behind him. */}
+        <div className="relative mt-2 grid min-h-0 flex-1 place-items-center overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none [grid-area:1/1] flex items-center justify-center"
+          >
             <AnimatePresence mode="popLayout">
               <motion.span
                 key={left}
@@ -100,14 +104,14 @@ export function ReadyCountdown({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.85, opacity: 0 }}
                 transition={spring.snappy}
-                className="font-display text-[clamp(260px,52dvh,420px)] leading-none font-bold text-ember tabular-nums"
+                className="block font-display text-[clamp(320px,66dvh,520px)] leading-[0.8] font-bold text-ember tabular-nums"
               >
                 {left > 0 ? left : 'Go'}
               </motion.span>
             </AnimatePresence>
           </div>
           <motion.div
-            className="absolute inset-x-0 bottom-0 flex justify-center"
+            className="relative z-10 [grid-area:1/1] translate-y-[24%]"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ ...spring.soft, delay: 0.1 }}
@@ -117,7 +121,7 @@ export function ReadyCountdown({
               animate={{ y: [0, -7, 0], rotate: [-2.5, 2.5, -2.5] }}
               transition={{ duration: 0.9, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
             >
-              <Kuma pose="motivated" size={290} priority alt="Kuma with his guard up, ready" />
+              <Kuma pose="motivated" size={250} priority alt="Kuma with his guard up, ready" />
             </motion.div>
           </motion.div>
         </div>
