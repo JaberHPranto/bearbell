@@ -54,6 +54,15 @@ export function WorkoutScreen({
   const update = useWorkout((s) => s.update);
   const discard = useWorkout((s) => s.discard);
   const exercises = useExerciseList();
+  // The countdown's chips: each muscle once, in workout order.
+  const readyMuscles = useMemo(() => {
+    const muscleOf = new Map((exercises ?? []).map((e) => [e.id, e.primaryMuscle]));
+    const seen = draft.exercises.flatMap((e) => {
+      const m = muscleOf.get(e.exerciseId);
+      return m ? [MUSCLE_LABEL[m]] : [];
+    });
+    return [...new Set(seen)];
+  }, [exercises, draft.exercises]);
   const names = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e.name])), [exercises]);
   const previous = usePrevious(
     draft.exercises.map((e) => e.exerciseId),
@@ -177,6 +186,9 @@ export function WorkoutScreen({
         {countingDown && (
           <ReadyCountdown
             title={draft.title}
+            muscles={readyMuscles}
+            exercises={draft.exercises.length}
+            sets={draft.exercises.reduce((n, e) => n + e.sets.length, 0)}
             onGo={beginNow}
             onCancel={async () => {
               await discard();

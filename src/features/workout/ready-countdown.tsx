@@ -1,12 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Kuma } from '@/ui/kuma';
-import { spring } from '@/ui/motion';
-import { Sticker } from '@/ui/sticker';
+import { riseItem, spring, staggerList } from '@/ui/motion';
 
 const SECONDS = 5;
-const R = 46;
-const CIRCUMFERENCE = 2 * Math.PI * R;
 
 const buzz = (ms: number) => {
   try {
@@ -16,16 +13,26 @@ const buzz = (ms: number) => {
   }
 };
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /**
- * Five seconds to get set before a workout: Kuma with his guard up, a draining ring and the
- * count. "Start now" skips it; "Not now" backs out. The workout clock starts when it ends.
+ * Five seconds to get set before a workout ("Big number"): the count fills the screen behind
+ * Kuma with his guard up, a bar drains, and the workout's muscles sit on top. "Start now"
+ * skips it; "Not now" backs out. The workout clock starts when it ends.
  */
 export function ReadyCountdown({
   title,
+  muscles,
+  exercises,
+  sets,
   onGo,
   onCancel,
 }: {
   title: string;
+  /** Muscles the workout trains, in order (e.g. "Biceps", "Triceps"). */
+  muscles: string[];
+  exercises: number;
+  sets: number;
   onGo: () => void;
   onCancel: () => void;
 }) {
@@ -49,81 +56,101 @@ export function ReadyCountdown({
       aria-label={`Starting ${title}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 bg-bg/95 px-6 backdrop-blur-md"
+      exit={{ opacity: 0, scale: 1.04 }}
+      transition={{ duration: 0.25 }}
+      className="fixed inset-0 z-[60] overflow-hidden bg-bg"
     >
-      <p className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">Get ready</p>
-      <h1 className="max-w-xs text-center font-display text-2xl font-semibold">{title}</h1>
+      <div className="mx-auto flex h-full max-w-lg flex-col px-7 pt-[calc(2.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-xs font-extrabold tracking-[0.2em] text-muted uppercase">
+            Get ready
+          </span>
+          {exercises > 0 && (
+            <span className="text-[13px] font-extrabold text-ember-ink">
+              {plural(exercises, 'exercise')} · {plural(sets, 'set')}
+            </span>
+          )}
+        </div>
+        <h1 className="mt-2 font-display text-[40px] leading-[1.05] font-bold">{title}</h1>
+        {muscles.length > 0 && (
+          <motion.div
+            variants={staggerList}
+            initial="hidden"
+            animate="show"
+            className="mt-3 flex flex-wrap gap-1.5"
+          >
+            {muscles.map((m) => (
+              <motion.span
+                key={m}
+                variants={riseItem}
+                className="rounded-full bg-ember-soft px-3 py-1.5 text-[13px] font-extrabold text-ember-ink"
+              >
+                {m}
+              </motion.span>
+            ))}
+          </motion.div>
+        )}
 
-      <motion.div
-        className="relative"
-        initial={{ scale: 0.6, y: 30 }}
-        animate={{ scale: 1, y: 0 }}
-        transition={spring.soft}
-      >
-        {/* A boxer's bob: small sway with the guard up. */}
-        <motion.div
-          animate={{ y: [0, -7, 0], rotate: [-2.5, 2.5, -2.5] }}
-          transition={{ duration: 0.9, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
-        >
-          <Kuma pose="motivated" size={210} priority alt="Kuma with his guard up, ready" />
-        </motion.div>
-        <motion.span
-          className="absolute -top-2 -right-8"
-          initial={{ scale: 0, rotate: -25 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ ...spring.snappy, delay: 0.3 }}
-        >
-          <Sticker>Ready to fight!</Sticker>
-        </motion.span>
-      </motion.div>
+        <div className="relative mt-2 min-h-0 flex-1">
+          <div aria-hidden className="absolute inset-x-[-20px] -top-12 flex justify-center">
+            <AnimatePresence mode="popLayout">
+              <motion.span
+                key={left}
+                initial={{ scale: 1.25, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.85, opacity: 0 }}
+                transition={spring.snappy}
+                className="font-display text-[clamp(260px,52dvh,420px)] leading-none font-bold text-ember tabular-nums"
+              >
+                {left > 0 ? left : 'Go'}
+              </motion.span>
+            </AnimatePresence>
+          </div>
+          <motion.div
+            className="absolute inset-x-0 bottom-0 flex justify-center"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ ...spring.soft, delay: 0.1 }}
+          >
+            {/* A boxer's bob: small sway with the guard up. */}
+            <motion.div
+              animate={{ y: [0, -7, 0], rotate: [-2.5, 2.5, -2.5] }}
+              transition={{ duration: 0.9, repeat: Number.POSITIVE_INFINITY, ease: 'easeInOut' }}
+            >
+              <Kuma pose="motivated" size={290} priority alt="Kuma with his guard up, ready" />
+            </motion.div>
+          </motion.div>
+        </div>
 
-      <div className="relative flex size-28 items-center justify-center">
-        <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r={R} className="fill-none stroke-sub" strokeWidth={6} />
-          <motion.circle
-            cx="50"
-            cy="50"
-            r={R}
-            className="fill-none stroke-ember"
-            strokeWidth={6}
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            initial={{ strokeDashoffset: 0 }}
-            animate={{ strokeDashoffset: CIRCUMFERENCE }}
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-sub">
+          <motion.div
+            className="h-full rounded-full bg-ember"
+            initial={{ width: '100%' }}
+            animate={{ width: '0%' }}
             transition={{ duration: SECONDS, ease: 'linear' }}
           />
-        </svg>
-        <AnimatePresence mode="popLayout">
-          <motion.span
-            key={left}
-            initial={{ scale: 1.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={spring.snappy}
-            aria-live="assertive"
-            className="font-display text-5xl font-bold text-ember-ink tabular-nums"
-          >
-            {left > 0 ? left : 'Go!'}
-          </motion.span>
-        </AnimatePresence>
-      </div>
+        </div>
+        <p aria-live="polite" className="mt-2.5 text-center text-sm font-bold text-muted">
+          {left > 0 ? `Gloves on. Starting in ${plural(left, 'second')}.` : "Let's go!"}
+        </p>
 
-      <div className="flex flex-col items-center gap-1">
-        <button
-          type="button"
-          onClick={onGo}
-          className="min-h-11 rounded-xl px-4 text-sm font-extrabold text-muted underline-offset-4 hover:underline active:bg-sub"
-        >
-          Start now
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-xl px-4 text-xs font-bold text-muted/80 active:bg-sub"
-        >
-          Not now
-        </button>
+        <div className="mt-4 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-11 rounded-xl px-4 text-sm font-bold text-muted active:bg-sub"
+          >
+            Not now
+          </button>
+          <motion.button
+            type="button"
+            onClick={onGo}
+            whileTap={{ scale: 0.95 }}
+            className="min-h-11 rounded-[14px] border-[1.5px] border-line bg-surface px-[18px] text-[15px] font-extrabold text-ink"
+          >
+            Start now
+          </motion.button>
+        </div>
       </div>
     </motion.div>
   );
