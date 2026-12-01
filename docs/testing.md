@@ -24,7 +24,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 5. **Update prompt.** Deploy a new build with the app open: an update prompt appears, and accepting it reloads into the new version.
 6. **Ping.** On Profile, press "Ping" in Diagnostics: the `hello` function answers.
 7. **Theme.** Profile › Appearance: System, Light and Dark switch at once and survive a reload; System follows the phone. Text on ember buttons stays dark ink in both themes.
-8. **Motion.** Tab switches fade in, Today's cards rise in order, the tab pill slides, folders lift their sticker on tap, heatmap cells pop in. With the phone's "remove animations" on, movement is replaced by fades.
+8. **Motion.** Tabs slide left or right in tab-bar order while the tab bar stays still; Start, a past workout or Awards push in from the right and slide back out on Back (Chrome; other browsers just switch). Today's cards rise in order, the tab pill slides, folders lift their sticker on tap, heatmap cells pop in. With the phone's "remove animations" on, movement is replaced by fades.
 
 ## M1 · Log a workout
 
@@ -42,7 +42,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 
 1. **First-run seed.** Your 5-day split exists as the active program; a hidden add-ons program exists.
 2. **Plan.** The week shows Mon–Fri rows (weekends only if planned). Switch program in one tap; create an empty program and a copy; edit the weekly goal; duplicate; delete.
-3. **Today.** Kuma, the week card and goal, food card, consistency heatmap and four folder shortcuts (Routines, History, Awards, Body) show; today's workout starts in one tap. Tap a heatmap day: a sheet shows that day's workout (sets, volume, top set per exercise, Open workout), how it felt and food; an empty day shows sleeping Kuma.
+3. **Today.** Kuma, the week card and goal, food card, consistency calendar and four folder shortcuts (Routines, History, Awards, Body) show; today's workout starts in one tap. The calendar shows this month (arrows go back, never past this month); Year shows twelve mini months, and tapping one opens it. Tap a day: a sheet shows that day's workout (sets, volume, top set per exercise, Open workout), how it felt and food; an empty day shows sleeping Kuma.
 4. **Flexible week.** The center Start button lists today's routine first, then missed ones (with Skip), planned, done and skipped ones, each labelled. Skip a missed workout and bring it back from Today. Expired plans disappear after the week ends. "Last trained" per muscle group is on Progress.
 5. **Swap.** In a workout, swap an exercise with another from the same slot's pool; it's allowed only until a set is ticked. In the swap sheet the list is ordered by how long since each exercise was last done, with a reason (M6).
 6. **Machine setups.** Save a seat/pin setting "for next time" and "just today". Next workout shows the saved one.

@@ -184,7 +184,8 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ### Today and demo history (1 Dec feedback pass)
 
-- Consistency heatmap cells are about 26 px, under the 44 px touch-target rule; accepted for a calendar grid (the day sheet opens on tap, and each cell has a spoken label). Revisit if taps miss on the S24.
+- Consistency calendar: month days are about 44 px. The Year view's mini months are tap targets for whole months, not days. Workouts older than the phone's 12-week window aren't on the phone, so older months show check-ins and food only.
+- Page transitions use the browser's View Transitions (Chrome on Android has them); elsewhere pages switch without animation.
 - Demo history (Profile › Diagnostics) can only be loaded before the first real workout, and goes through the real finish path, so it earns records, XP and awards. Food answers and weigh-ins are written directly and don't pay food XP. "Remove demo history" takes everything back; it syncs to the server like any other data.
 - Theme: the choice is saved in Settings (synced) and in localStorage for the pre-paint script, so another device picks it up after its first sync.
 

@@ -136,3 +136,118 @@
     display: none;
   }
 }
+
+/* ── Page transitions (View Transitions; types come from src/app/transitions.ts) ──────────── */
+
+/* The tab bar stays put while the page moves under it. */
+::view-transition-group(tab-bar) {
+  animation: none;
+}
+
+/* Only when the phone allows motion; otherwise pages switch at once. */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+  }
+
+  html:active-view-transition-type(tab-next)::view-transition-old(root) {
+    animation-name: vt-out-left;
+  }
+  html:active-view-transition-type(tab-next)::view-transition-new(root) {
+    animation-name: vt-in-right;
+  }
+  html:active-view-transition-type(tab-prev)::view-transition-old(root) {
+    animation-name: vt-out-right;
+  }
+  html:active-view-transition-type(tab-prev)::view-transition-new(root) {
+    animation-name: vt-in-left;
+  }
+  html:active-view-transition-type(push)::view-transition-old(root) {
+    animation-name: vt-recede;
+  }
+  html:active-view-transition-type(push)::view-transition-new(root) {
+    animation-name: vt-in-right-full;
+  }
+  html:active-view-transition-type(pop)::view-transition-old(root) {
+    animation-name: vt-out-right-full;
+    z-index: 1;
+  }
+  html:active-view-transition-type(pop)::view-transition-new(root) {
+    animation-name: vt-return;
+  }
+  html:active-view-transition-type(fade)::view-transition-old(root) {
+    animation-name: vt-fade-out;
+    animation-duration: 160ms;
+  }
+  html:active-view-transition-type(fade)::view-transition-new(root) {
+    animation-name: vt-fade-in;
+    animation-duration: 200ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@keyframes vt-out-left {
+  to {
+    transform: translateX(-18%);
+    opacity: 0;
+  }
+}
+@keyframes vt-out-right {
+  to {
+    transform: translateX(18%);
+    opacity: 0;
+  }
+}
+@keyframes vt-in-right {
+  from {
+    transform: translateX(18%);
+    opacity: 0;
+  }
+}
+@keyframes vt-in-left {
+  from {
+    transform: translateX(-18%);
+    opacity: 0;
+  }
+}
+@keyframes vt-in-right-full {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-out-right-full {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-recede {
+  to {
+    transform: translateX(-25%);
+    opacity: 0.6;
+  }
+}
+@keyframes vt-return {
+  from {
+    transform: translateX(-25%);
+    opacity: 0.6;
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+  }
+}

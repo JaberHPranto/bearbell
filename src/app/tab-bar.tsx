@@ -57,7 +57,7 @@ export function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-2.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur"
+      className="fixed inset-x-0 bottom-0 z-30 [view-transition-name:tab-bar] border-t border-line bg-surface/95 px-2.5 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur"
     >
       <div className="mx-auto flex max-w-lg items-center gap-1">
         {LEFT.map((t) => (
