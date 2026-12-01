@@ -189,12 +189,15 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - Demo history (Profile › Diagnostics) can only be loaded before the first real workout, and goes through the real finish path, so it earns records, XP and awards. Food answers and weigh-ins are written directly and don't pay food XP. "Remove demo history" takes everything back; it syncs to the server like any other data.
 - Theme: the choice is saved in Settings (synced) and in localStorage for the pre-paint script, so another device picks it up after its first sync.
 
-### Plan rework (M6.5) — defaults to confirm
+### Plan rework (M6.5)
 
-- The weekly goal stays manual, with a hint when it differs from the planned days (not set automatically).
-- A routine can sit on several days of one program (Upper Mon + Thu); at most one routine per day.
-- Programs no longer have unscheduled "extras": anything off the plan is started from the library in the Start sheet and still counts toward the goal.
-- "Choose a focus" stays in Later; the Start sheet gets "Pick exercises" now.
+- Deploy order matters: `pnpm db:push` first (the migrations move routines to the library), then the app. An updated phone talking to an old database, or an old phone to the new one, fails to sync until both are updated. Open the app online once after updating so the moved week and skips come down.
+- If two routines shared a weekday before, the first in list order kept the day; the other stays in the library, off the plan.
+- Defaults chosen: the weekly goal stays manual (a hint shows when it differs from the planned days); a routine can sit on several days of one program, at most one routine per day; programs no longer have unscheduled "extras" (anything off-plan starts from the Start sheet and still counts).
+- A skipped day that you do anyway counts as done.
+- Skips are per weekday, not per program: skipping Wednesday then switching program mid-week skips the new program's Wednesday too.
+- Choose a focus ranks by pool membership, then usual picks, then time since last done; with no history every muscle shows as "not yet" and highlighted. Counts are 1–4 per muscle.
+- Routines created by the migration and templates share ids across programs, so editing "Legs" in one program changes it in every program that uses it (Duplicate makes a separate one).
 
 ## Not yet verified on a real device
 

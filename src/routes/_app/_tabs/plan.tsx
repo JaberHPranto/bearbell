@@ -13,6 +13,9 @@ function PlanLayout() {
       <h1 className="px-1 font-display text-[26px] font-bold">Plan</h1>
       <nav aria-label="Plan sections" className="flex gap-1 rounded-2xl bg-sub p-1">
         <Link to="/plan" activeOptions={{ exact: true }} className={tabClass}>
+          Week
+        </Link>
+        <Link to="/plan/routines" className={tabClass}>
           Routines
         </Link>
         <Link to="/plan/exercises" className={tabClass}>

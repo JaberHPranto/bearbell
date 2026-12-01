@@ -4,9 +4,9 @@ import { motion } from 'motion/react';
 import { type ReactNode, useMemo } from 'react';
 import { useMissedDay } from '@/data/missed-day';
 import { usePrograms } from '@/data/programs';
-import { type RoutineSummary, useRoutines } from '@/data/routines';
+import { type RoutineSummary, useRoutineLibrary } from '@/data/routines';
 import { useStore } from '@/data/store-context';
-import { skipRoutine, unskipRoutine, useWeek, type WeekView } from '@/data/week';
+import { skipDay, unskipDay, useWeek, type WeekView } from '@/data/week';
 import { useXp } from '@/data/xp';
 import { heroMood } from '@/domain/kuma';
 import { rangeLabel } from '@/domain/routines';
@@ -34,7 +34,7 @@ export function TodayScreen() {
   const draft = useWorkout((s) => s.draft);
   const programs = usePrograms();
   const week = useWeek();
-  const routines = useRoutines(programs?.active?.id);
+  const routines = useRoutineLibrary();
   const lines = useMemo(() => slotLines(routines ?? []), [routines]);
   const { begin, busy } = useStartWorkout();
 
@@ -252,7 +252,7 @@ function MissedDayCard({ week, busy, onStart }: { week: WeekView } & StartProps)
           variant="ghost"
           size="sm"
           aria-label={`Skip ${pick.name} this week`}
-          onClick={() => skipRoutine(store, pick.routineId, week.plan.weekStart)}
+          onClick={() => skipDay(store, pick.weekday, week.plan.weekStart)}
         >
           Skip
         </Button>
@@ -303,21 +303,21 @@ function WeekCard({ week }: { week: WeekView }) {
 
 function SkippedList({ week }: { week: WeekView }) {
   const store = useStore();
-  const skipped = week.plan.routines.filter((r) => r.status === 'skipped');
+  const skipped = week.plan.planned.filter((d) => d.status === 'skipped');
   if (skipped.length === 0) return null;
   return (
     <section className="flex flex-wrap items-center gap-2 px-1">
       <span className="text-[13px] font-bold text-muted">Skipped:</span>
-      {skipped.map(({ routine }) => (
+      {skipped.map(({ routine, weekday }) => (
         <span
-          key={routine.id}
+          key={weekday}
           className="flex items-center gap-1 rounded-full border border-line bg-surface pl-3 text-[13px] font-extrabold"
         >
           {routine.name}
           <button
             type="button"
             aria-label={`Bring back ${routine.name}`}
-            onClick={() => unskipRoutine(store, routine.id, week.plan.weekStart)}
+            onClick={() => unskipDay(store, weekday, week.plan.weekStart)}
             className="min-h-11 px-3 text-ember-ink"
           >
             Bring back

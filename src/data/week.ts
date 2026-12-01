@@ -1,17 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useState } from 'react';
-import { ordered } from '@/domain/routines';
-import { type IsoDate, trainingDate, weekStart } from '@/domain/time';
+import { type IsoDate, trainingDate, type Weekday, weekStart } from '@/domain/time';
 import {
   muscleRecency,
-  type PlannedRoutine,
+  type PlannedDay,
   planWeek,
   type Recency,
   type WeekPlan,
 } from '@/domain/week';
 import { newId } from './ids';
-import type { Program } from './programs';
-import { usePrograms } from './programs';
+import { loadProgramDays, type Program, usePrograms } from './programs';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { removeOp, saveOp } from './sync/local-writes';
@@ -54,15 +52,24 @@ export function useWeek(): WeekView | undefined {
   const data = useLiveQuery(async () => {
     if (!active) return null;
     const start = weekStart(today);
-    const routines = (await db.routines.where('programId').equals(active.id).toArray()).filter(
-      (r) => r.deletedAt === null,
+    const programDays = await loadProgramDays(db, active.id);
+    const routines = new Map(
+      (await db.routines.bulkGet(programDays.map((d) => d.routineId))).flatMap((r) =>
+        r && r.deletedAt === null ? [[r.id, r] as const] : [],
+      ),
     );
+    const days: PlannedDay[] = programDays.flatMap((d) => {
+      const routine = routines.get(d.routineId);
+      return routine
+        ? [{ weekday: d.weekday as Weekday, routine: { id: routine.id, name: routine.name } }]
+        : [];
+    });
     const sessions = (await db.sessions.toArray()).filter(
       (s) => s.deletedAt === null && s.status === 'finished',
     );
     const skipped = (await db.weekActions.where('weekStart').equals(start).toArray())
       .filter((a) => a.deletedAt === null && a.action === 'skipped')
-      .map((a) => a.routineId);
+      .map((a) => a.weekday);
 
     // For "last trained": each recent session's exercises, by primary muscle.
     const sessionDates = new Map(sessions.map((s) => [s.id, s.trainingDate]));
@@ -78,18 +85,17 @@ export function useWeek(): WeekView | undefined {
         ? [{ trainingDate: trainingDateOf, muscle }]
         : [];
     });
-    return { routines, sessions, skipped, trained };
+    return { days, sessions, skipped, trained };
   }, [db, active?.id, today]);
 
   return useMemo(() => {
     if (!active || !data) return undefined;
-    const planned: PlannedRoutine[] = ordered(data.routines);
     return {
       program: active,
       today,
       plan: planWeek({
         today,
-        routines: planned,
+        days: data.days,
         sessions: data.sessions.map((s) => ({
           routineId: s.routineId,
           trainingDate: s.trainingDate,
@@ -105,19 +111,20 @@ export function useWeek(): WeekView | undefined {
 
 // ── Skipping ─────────────────────────────────────────────────────────────────────────────
 
-export async function skipRoutine(store: UserStore, routineId: string, week: IsoDate) {
+/** Skips a planned day for this week only (a missed day stops being offered). */
+export async function skipDay(store: UserStore, weekday: number, week: IsoDate) {
   const existing = (await store.db.weekActions.where('weekStart').equals(week).toArray()).find(
-    (a) => a.routineId === routineId && a.deletedAt === null,
+    (a) => a.weekday === weekday && a.deletedAt === null,
   );
   if (existing) return;
   await store.commit([
-    saveOp('weekActions', [{ id: newId(), weekStart: week, routineId, action: 'skipped' }]),
+    saveOp('weekActions', [{ id: newId(), weekStart: week, weekday, action: 'skipped' }]),
   ]);
 }
 
-export async function unskipRoutine(store: UserStore, routineId: string, week: IsoDate) {
+export async function unskipDay(store: UserStore, weekday: number, week: IsoDate) {
   const rows = (await store.db.weekActions.where('weekStart').equals(week).toArray()).filter(
-    (a) => a.routineId === routineId && a.deletedAt === null,
+    (a) => a.weekday === weekday && a.deletedAt === null,
   );
   await store.commit([
     removeOp(

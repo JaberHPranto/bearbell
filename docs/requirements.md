@@ -67,7 +67,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Home (Today)**          | Kuma in current mood · this week's days (Mon–Fri workouts, weekend "Home") · big "Start [today's workout]" card · one suggestion · recent PRs · daily log entry                                                                                                         |
 | **Progress**              | Stats (sessions, sets, total lifted) · per-exercise strength charts · weekly volume · muscle map / muscle-group split · activity heatmap · session history · PR feed                                                                                                    |
-| **Start** (centre button) | A bottom sheet over the current page: today's planned routine, missed ones, the rest of the week, all routines; or start from **Pick exercises** (or "choose a focus", Later). Becomes **Resume** while a workout is running.                                           |
+| **Start** (centre button) | A bottom sheet over the current page: today's planned routine, missed ones, the rest of the week, all routines; or start from **Pick exercises** or **Choose a focus**. Becomes **Resume** while a workout is running.                                                  |
 | **Plan**                  | Switch at top: **Week \| Routines \| Exercises**. Week: active program with switcher, Mon–Sun, tap a day to place a routine or make it rest · Routines: the library, where each is used, add-ons · Exercises: library with search, filter, favourites, custom exercises |
 | **Profile**               | Level and XP · medals, badges, achievements · bodyweight trend · measurements · progress photos                                                                                                                                                                         |
 
@@ -140,7 +140,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 - Shrugs, abs and forearms are done whenever he feels like it.
 - Some weeks drop to 4 days, or switch to 3-day full body or 4-day upper/lower.
 
-**Routines and programs (decided 1 Dec 2026, built in M6.5)**
+**Routines and programs (built in M6.5)**
 
 - A **routine** is one workout's recipe (e.g. "Chest · Biceps · Side delts", "Upper", "Legs"). Routines live in one **library**, independent of any program, so a routine is built once and reused.
 - A **program** is a week: for each of the **seven days**, one routine or rest. It owns no routines, it only places them. The same routine can sit on several days (Upper on Mon and Thu) and in several programs.
@@ -163,7 +163,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 - Each slot has a **pool** of interchangeable exercises (e.g. upper chest: incline DB press, incline machine, Smith incline, incline barbell)
 - The usual picks are prefilled; swapping inside a slot during a workout is one tap from the pool, and the choice is remembered for next time
 - Each exercise keeps its own history, PRs and machine setup
-- The "choose a focus" builder (Later) uses slots and pools to fill a workout
+- "Choose a focus" uses the pools to fill a workout (see Workout logging)
 
 **Add-ons**
 
@@ -220,7 +220,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 4. **Weekly recap:** Saturday morning; workouts, PRs, daily log and food, plus one tip. Generated once and cached.
 
 **Phase 2**
-5. **Choose a focus:** builds a workout from pools, skipping recently trained muscles.
+5. **Choose a focus:** _built in M6.5 as plain rules, no model call._ Pick one or more muscles (neglected ones highlighted); the workout is built from your pools, then the library, the longest-waiting exercises first. Counts toward the goal, fills no planned day.
 6. **Ask Kuma:** questions about his own history ("what did I bench in October?").
 
 **Rule-based, no AI:** next-set weight suggestions, plateau detection, muscle recovery, streaks and goals. AI only writes the friendly sentence explaining a rule's result.

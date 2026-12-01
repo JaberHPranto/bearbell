@@ -61,10 +61,10 @@ export function SessionScreen({ sessionId }: { sessionId: string }) {
   }
 
   async function saveRoutine() {
-    if (!detail || !programs?.active || !routineName.trim()) return;
+    if (!detail || !routineName.trim()) return;
     setBusy(true);
     try {
-      const id = await saveAsRoutine(store, programs.active.id, routineName, detail.entries);
+      const id = await saveAsRoutine(store, routineName, detail.entries);
       setNaming(false);
       await navigate({ to: '/routines/$routineId', params: { routineId: id } });
     } finally {

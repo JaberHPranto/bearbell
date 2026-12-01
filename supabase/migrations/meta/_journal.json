@@ -141,6 +141,27 @@
       "when": 1796037360604,
       "tag": "20261130111600_m6_recaps_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796121682621,
+      "tag": "20261201104122_m65_program_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796121707099,
+      "tag": "20261201104147_m65_move_routines",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796121708588,
+      "tag": "20261201104148_m65_drop_program_link",
+      "breakpoints": true
     }
   ]
 }

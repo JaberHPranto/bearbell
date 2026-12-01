@@ -344,6 +344,38 @@ export async function setShapeFor(store: UserStore, exerciseId: string, sessionI
 
 // ── Pools and add-ons for the workout screen ─────────────────────────────────────────────
 
+/**
+ * Swap options for a focus exercise (no slot): the other live exercises for the same primary
+ * muscle, shaped like pool items so the swap list ranks them the same way.
+ */
+export function useMuscleAlternatives(exerciseId: string | null): PoolRow[] | undefined {
+  const { db } = useStore();
+  return useLiveQuery(async () => {
+    if (!exerciseId) return [];
+    const exercise = await db.exercises.get(exerciseId);
+    if (!exercise) return [];
+    const same = (
+      await db.exercises.where('primaryMuscle').equals(exercise.primaryMuscle).toArray()
+    )
+      .filter((e) => e.deletedAt === null && e.archivedAt === null && e.id !== exerciseId)
+      .sort(
+        (a, b) => Number(b.isFavourite) - Number(a.isFavourite) || a.name.localeCompare(b.name),
+      );
+    return same.map((e, position) => ({
+      id: e.id,
+      userId: e.userId,
+      createdAt: e.createdAt,
+      clientUpdatedAt: e.clientUpdatedAt,
+      updatedAt: e.updatedAt,
+      deletedAt: null,
+      slotId: '',
+      exerciseId: e.id,
+      isUsual: e.isFavourite,
+      position,
+    }));
+  }, [db, exerciseId]);
+}
+
 /** A slot's live pool, usual picks first, for the swap list. */
 export function useSlotPool(slotId: string | null): PoolRow[] | undefined {
   const { db } = useStore();
@@ -358,13 +390,10 @@ type PoolRow = RowOf<'slotPoolItems'>;
 export type AddonChip = { slotId: string; label: string | null; muscle: Muscle; pool: PoolRow[] };
 
 /** The add-ons routine's slots with their pools: one chip each at the bottom of a workout. */
-export function useAddonChips(addonsProgramId: string | undefined): AddonChip[] | undefined {
+export function useAddonChips(): AddonChip[] | undefined {
   const { db } = useStore();
   return useLiveQuery(async () => {
-    if (!addonsProgramId) return [];
-    const routine = ordered(
-      await db.routines.where('programId').equals(addonsProgramId).toArray(),
-    )[0];
+    const routine = ordered(await db.routines.toArray()).find((r) => r.isAddon);
     if (!routine) return [];
     const slots = ordered(await db.routineSlots.where('routineId').equals(routine.id).toArray());
     const items = await db.slotPoolItems
@@ -377,5 +406,5 @@ export function useAddonChips(addonsProgramId: string | undefined): AddonChip[] 
       muscle: slot.muscle,
       pool: ordered(items.filter((i) => i.slotId === slot.id)),
     }));
-  }, [db, addonsProgramId]);
+  }, [db]);
 }

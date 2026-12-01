@@ -32,6 +32,7 @@ export class BearbellDb extends Dexie {
   routines!: EntityTable<RowOf<'routines'>, 'id'>;
   routineSlots!: EntityTable<RowOf<'routineSlots'>, 'id'>;
   slotPoolItems!: EntityTable<RowOf<'slotPoolItems'>, 'id'>;
+  programDays!: EntityTable<RowOf<'programDays'>, 'id'>;
   weekActions!: EntityTable<RowOf<'weekActions'>, 'id'>;
   sessions!: EntityTable<RowOf<'sessions'>, 'id'>;
   sessionExercises!: EntityTable<RowOf<'sessionExercises'>, 'id'>;
@@ -92,6 +93,27 @@ export class BearbellDb extends Dexie {
     this.version(7).stores({ sessionStats: 'id, sessionId', awards: 'id, code' });
     // M6: the weekly recap, one per week.
     this.version(8).stores({ weeklyRecaps: 'id, weekStart' });
+    // M6.5: routines leave programs; a program's week is its program days; skips are by day.
+    // The server migration rewrote the week and the skips (and bumped them, so they come back
+    // on the next pull); here the old local shapes are cleared so nothing old is pushed.
+    this.version(9)
+      .stores({
+        routines: 'id, position',
+        programDays: 'id, programId, routineId',
+        weekActions: 'id, weekStart',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('routines')
+          .toCollection()
+          .modify((r: Record<string, unknown>) => {
+            delete r.programId;
+            delete r.weekday;
+            r.isAddon ??= false;
+          });
+        await tx.table('weekActions').clear();
+        await tx.table('outbox').where('table').equals('weekActions').delete();
+      });
   }
 
   /** Typed by the shared sync columns only; used by the sync internals that handle any table. */

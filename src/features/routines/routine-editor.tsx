@@ -8,13 +8,14 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import { MUSCLES, type Muscle } from '@shared/vocab.ts';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type Exercise, useExerciseList } from '@/data/exercises';
 import {
   addSlot,
   addToPool,
   deleteRoutine,
+  duplicateRoutine,
   moveSlot,
   type PoolItem,
   type Routine,
@@ -25,6 +26,7 @@ import {
   updateRoutine,
   updateSlot,
   useRoutineTree,
+  useRoutineUsage,
 } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import {
@@ -36,7 +38,6 @@ import {
   type SlotRange,
   slotIssues,
   stepRange,
-  WEEKDAY_SHORT,
 } from '@/domain/routines';
 import { Button, buttonVariants } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -49,6 +50,7 @@ import { Sheet } from '@/ui/sheet';
 import { Stepper } from '@/ui/stepper';
 import { ExercisePickerSheet } from '../exercises/exercise-picker-sheet';
 import { MUSCLE_LABEL } from '../exercises/labels';
+import { usageLine } from './routine-row';
 
 const iconButton =
   'flex size-11 shrink-0 items-center justify-center rounded-xl text-muted active:bg-sub disabled:opacity-30';
@@ -57,6 +59,7 @@ export function RoutineEditor({ routineId }: { routineId: string }) {
   const store = useStore();
   const navigate = useNavigate();
   const tree = useRoutineTree(routineId);
+  const usage = useRoutineUsage();
   const exercises = useExerciseList();
   const byId = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e])), [exercises]);
 
@@ -81,12 +84,22 @@ export function RoutineEditor({ routineId }: { routineId: string }) {
 
   async function remove() {
     if (!tree) return;
+    const uses = usage?.get(tree.routine.id);
+    const where = uses?.length
+      ? ` It is planned on ${usageLine(uses)}; those days become rest.`
+      : '';
     const ok = window.confirm(
-      `Delete ${tree.routine.name}? Workouts you've already logged with it stay in your history.`,
+      `Delete ${tree.routine.name}?${where} Workouts you've already logged with it stay in your history.`,
     );
     if (!ok) return;
     await deleteRoutine(store, tree);
-    await navigate({ to: '/plan' });
+    await navigate({ to: '/plan/routines' });
+  }
+
+  async function duplicate() {
+    if (!tree) return;
+    const id = await duplicateRoutine(store, tree, `${tree.routine.name} B`.slice(0, 80));
+    await navigate({ to: '/routines/$routineId', params: { routineId: id } });
   }
 
   return (
@@ -123,9 +136,16 @@ export function RoutineEditor({ routineId }: { routineId: string }) {
         Add muscle slot
       </Button>
 
-      <Button variant="danger" className="mt-6" onClick={remove}>
-        Delete routine
-      </Button>
+      {!tree.routine.isAddon && (
+        <Button variant="secondary" className="mt-6" onClick={duplicate}>
+          Duplicate as a variant
+        </Button>
+      )}
+      {!tree.routine.isAddon && (
+        <Button variant="danger" onClick={remove}>
+          Delete routine
+        </Button>
+      )}
 
       <AddSlotSheet
         open={addingSlot}
@@ -156,12 +176,20 @@ export function RoutineEditor({ routineId }: { routineId: string }) {
 }
 
 function EditorFrame({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-3 px-3.5 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
       <header className="flex items-center gap-1">
-        <Link to="/plan" aria-label="Back to routines" className={iconButton}>
+        <button
+          type="button"
+          aria-label="Back"
+          onClick={() =>
+            history.length > 1 ? history.back() : void navigate({ to: '/plan/routines' })
+          }
+          className={iconButton}
+        >
           <Icon icon={ArrowLeft01Icon} size={24} className="text-ink" />
-        </Link>
+        </button>
         <h1 className="font-display text-[22px] font-bold">Edit routine</h1>
       </header>
       {children}
@@ -171,13 +199,35 @@ function EditorFrame({ children }: { children: ReactNode }) {
 
 const slotTitle = (slot: RoutineSlot) => slot.label || MUSCLE_LABEL[slot.muscle];
 
-// ── Name, day, note ──────────────────────────────────────────────────────────────────────
+// ── Name, where it's used, note ──────────────────────────────────────────────────────────────────────
 
-type DayValue = 'any' | `${1 | 2 | 3 | 4 | 5 | 6 | 7}`;
-const dayOptions: { value: DayValue; label: string }[] = [
-  { value: 'any', label: 'Any day' },
-  ...WEEKDAY_SHORT.map((label, i) => ({ value: `${i + 1}` as DayValue, label })),
-];
+/** Where this routine is planned; edits here change it on every one of those days. */
+function UsedOn({ routineId, isAddon }: { routineId: string; isAddon: boolean }) {
+  const usage = useRoutineUsage();
+  if (isAddon) {
+    return (
+      <p className="text-[13px] font-bold text-muted">
+        The add-on list: offered as one-tap extras at the end of any workout.
+      </p>
+    );
+  }
+  if (!usage) return null;
+  const uses = usage.get(routineId);
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-extrabold tracking-wide text-muted uppercase">Planned on</span>
+      <p className="text-sm font-bold">{usageLine(uses)}</p>
+      {uses && uses.length > 1 && (
+        <p className="text-[13px] font-bold text-muted">
+          Changes here apply on every one of these days. Duplicate it for a variant.
+        </p>
+      )}
+      {!uses?.length && (
+        <p className="text-[13px] font-bold text-muted">Place it on a day in Plan › Week.</p>
+      )}
+    </div>
+  );
+}
 
 /** Text fields save on blur, so typing doesn't queue a sync per keystroke. */
 function RoutineDetails({ routine }: { routine: Routine }) {
@@ -214,19 +264,7 @@ function RoutineDetails({ routine }: { routine: Routine }) {
         maxLength={80}
         autoComplete="off"
       />
-      {/* min-w-0: a fieldset otherwise refuses to shrink, and the scrolling chips widen the page. */}
-      <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-xs font-extrabold tracking-wide text-muted uppercase">
-          Usual day
-        </legend>
-        <ChoiceChips
-          label="Usual day"
-          options={dayOptions}
-          value={routine.weekday === null ? 'any' : (`${routine.weekday}` as DayValue)}
-          onChange={(v) => updateRoutine(store, routine, { weekday: v === 'any' ? null : +v })}
-          scroll
-        />
-      </fieldset>
+      <UsedOn routineId={routine.id} isAddon={routine.isAddon} />
       <TextField
         label="Note"
         value={note}

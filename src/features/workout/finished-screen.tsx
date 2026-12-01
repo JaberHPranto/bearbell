@@ -1,7 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useExerciseList } from '@/data/exercises';
-import { useSyncStatus } from '@/data/store-context';
+import { useStore, useSyncStatus } from '@/data/store-context';
+import { skipDay, useWeek } from '@/data/week';
 import { STICKERS } from '@/domain/kuma';
 import { clock, formatKg } from '@/domain/workout';
 import { XP } from '@/domain/xp';
@@ -109,6 +110,7 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
           </ul>
         </section>
       )}
+      <StillPlanned />
       <section className="w-full rounded-card border border-line bg-surface px-4 py-3 text-left shadow-card">
         <h2 className="mb-2 font-display text-lg font-semibold">How did it feel?</h2>
         <DailyCheckIn date={info.trainingDate} />
@@ -127,5 +129,53 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
         Done
       </Button>
     </main>
+  );
+}
+
+/**
+ * After a workout that didn't fill today's planned day (a focus, another routine): ask once
+ * whether to keep today's for later (it shows as missed) or skip it this week.
+ */
+function StillPlanned() {
+  const store = useStore();
+  const week = useWeek();
+  const [answered, setAnswered] = useState<'kept' | 'skipped' | null>(null);
+  const day = week?.plan.today.planned;
+  if (!week || (!day && !answered)) return null;
+  if (answered) {
+    return (
+      <p className="w-full rounded-tile bg-sub px-4 py-3 text-left text-sm font-bold">
+        {answered === 'kept'
+          ? 'Kept. It stays available until Sunday.'
+          : 'Skipped for this week. You can bring it back from Today.'}
+      </p>
+    );
+  }
+  if (!day) return null;
+  return (
+    <section className="flex w-full flex-col gap-2 rounded-card border border-line bg-surface px-4 py-3 text-left shadow-card">
+      <p className="font-extrabold">{day.routine.name} was planned today.</p>
+      <div className="flex gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-1"
+          onClick={() => setAnswered('kept')}
+        >
+          Keep it for later
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="flex-1"
+          onClick={async () => {
+            await skipDay(store, day.weekday, week.plan.weekStart);
+            setAnswered('skipped');
+          }}
+        >
+          Skip it this week
+        </Button>
+      </div>
+    </section>
   );
 }

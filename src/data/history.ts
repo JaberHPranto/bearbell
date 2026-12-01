@@ -143,10 +143,9 @@ export async function planFromSession(
   };
 }
 
-/** Creates a routine in this program from what was done: one slot per run of the same muscle. */
+/** Adds a routine to the library from what was done: one slot per run of the same muscle. */
 export async function saveAsRoutine(
   store: UserStore,
-  programId: string,
   name: string,
   exercises: { exerciseId: string }[],
 ): Promise<string> {
@@ -158,7 +157,7 @@ export async function saveAsRoutine(
       return muscle ? [{ exerciseId, muscle }] : [];
     }),
   );
-  const existing = await db.routines.where('programId').equals(programId).toArray();
+  const existing = await db.routines.toArray();
   const routineId = newId();
   const slots = plans.map((plan, position) => ({
     id: newId(),
@@ -174,9 +173,8 @@ export async function saveAsRoutine(
     saveOp('routines', [
       {
         id: routineId,
-        programId,
         name: name.trim(),
-        weekday: null,
+        isAddon: false,
         position: nextPosition(ordered(existing)),
         note: null,
       },

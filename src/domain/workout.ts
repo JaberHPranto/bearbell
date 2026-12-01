@@ -139,8 +139,12 @@ export function moveExercise(draft: WorkoutDraft, id: string, by: -1 | 1): Worko
 }
 
 /** A slot exercise can be swapped for another from its pool until a set has been ticked. */
+/**
+ * Whether the exercise can still be swapped: a slot exercise swaps within its pool, a focus
+ * exercise (no slot, not an add-on) within its muscle. Not once a set is ticked.
+ */
 export function canSwap(e: DraftExercise): boolean {
-  return e.slotId !== null && !e.isAddon && !e.sets.some((s) => s.doneAt);
+  return !e.isAddon && !e.sets.some((s) => s.doneAt);
 }
 
 /**

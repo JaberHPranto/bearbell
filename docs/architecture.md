@@ -79,21 +79,27 @@ Every table has: `id uuid` (UUIDv7, set by the phone) · `user_id uuid` (RLS) ·
 
 - `exercises`: name, equipment (barbell, dumbbell, machine, cable, smith, bodyweight), primary_muscle, secondary_muscles[], is_custom, is_favourite, archived_at, note. Seeded from a hand-made list of commonly used exercises; Pranto can add, edit and delete his own. Deleting an exercise that has history archives it (hidden from pickers, history and PRs kept); one with no history is soft-deleted.
 - `exercise_setups`: exercise_id, items jsonb `[{label, value}]`. One row per exercise (the app updates it in place); one gym for now, so no `gym_id` yet
-- `programs`: name, kind (split, full_body, upper_lower, addons), days_per_week (the weekly goal; 0 for addons), is_active, position. `addons` is a hidden program that only holds the add-on routine (shrugs, abs, forearms); it is never active or scheduled. No unique index on `is_active`: switching writes both programs together, and the app takes the most recently changed active one if two phones disagree.
-- `routines`: program_id, name, weekday (1–7, nullable; null = not scheduled), position
+- `programs`: name, kind (kept for old rows; new programs are `split`, the screen doesn't show it), days_per_week (the weekly goal), is_active, position. No unique index on `is_active`: switching writes both programs together, and the app takes the most recently changed active one if two phones disagree.
+- `routines`: the library. name, position, note, is_addon (the add-on list: shrugs, abs, forearms; never on a day). A routine belongs to no program
+- `program_days`: program_id, weekday (1–7), routine_id. A program's week; one live row per program and weekday (unique partial index), a missing day is rest. The same routine can sit on several days and in several programs
 - `routine_slots`: routine_id, muscle, min_count, max_count, position
 - `slot_pool_items`: slot_id, exercise_id, is_usual, position
 - `program_weeks`: week_start (a Monday), program_id (nullable, cleared if the program is deleted for good), goal (copied from the program that week, so editing or deleting a program never rewrites streak history). Written when the week is first seen and updated if the active program or its goal changes mid-week
-- `week_actions`: week_start, routine_id, action (skipped). Weeks expire on their own: a missed workout is derived, not stored (see `week`)
+- `week_actions`: week_start, weekday, action (skipped). Weeks expire on their own: a missed day is derived, not stored (see `week`)
 
-**Planned change (M6.5): routines independent of programs**
+**How M6.5 moved existing data (routines independent of programs)**
 
-- `routines`: loses `program_id` and `weekday`; gains `is_addon` (the add-on list). The hidden `addons` program goes away.
-- New `program_days`: program_id, weekday (1–7), routine_id. One live row per program and weekday (unique partial index); a missing row is rest. Sync table (`syncColumns`, `ownerPolicies`, `enable_sync`, purge). Deleting a routine soft-deletes its day rows in the same batch.
-- `week_actions`: keyed by `weekday` instead of `routine_id` (skip "Wednesday" this week), since one routine can be on two days.
+- Deleting a routine soft-deletes its day rows in the same batch; deleting a program removes only its days.
 - `sessions.routine_id`, `program_weeks`, records, XP and history are unchanged.
-- Migration (one custom SQL step, in order): create `program_days` from every live routine with a program and a weekday; mark the add-on routine `is_addon`; move `week_actions` to the routine's weekday; then drop the old columns and the addons program. Both phones need the new app version before they sync again (single user, PWA update prompt).
-- `domain/week` becomes per day: each planned day is done (matched to a session), today, upcoming, missed or skipped. A session of routine R fills R's day on its own date if planned there, else R's earliest open day this week (missed before upcoming). Sessions that fill no day are extras. Tests cover a routine on two days, a swap, a skip and an extra.
+- Three migrations: `m65_program_days` adds the table and columns; `m65_move_routines` (custom) fills `program_days` from each live routine's program and weekday (two on one day: the first in list order keeps it), marks the add-on routine, moves skips to their weekday, soft-deletes the add-ons program and adds `program_days` to the purge; `m65_drop_program_link` drops the old columns. Moved rows get `client_updated_at = now()` so phones pull them; new ids there are random v4 UUIDs.
+- The phone's database (Dexie version 9) strips the old fields from local routines and clears local skips and their queued uploads; the server's versions come back on the next pull. Deploy order: `pnpm db:push` first, then the app; open the app online once after updating.
+- `domain/week` is per day: each planned day is done (matched to a session), today, upcoming, missed or skipped. A session of routine R fills R's day on its own date if planned there, else R's earliest open day this week (missed before upcoming). Sessions that fill no day are extras. A skipped day that gets done anyway counts as done. Tests cover a routine on two days, a missed day done on a rest day, a skip and an extra.
+
+**Start sheet and choose a focus (M6.5)**
+
+- The centre button opens a sheet over the current page (`features/workout/start-sheet.tsx`): today's planned routine, missed days (with Skip), later days this week, then the rest of the library; or **Pick exercises** (an empty workout with the picker open, `/workout?pick=true`) or **Choose a focus**. While a workout runs it resumes it instead.
+- `domain/focus.ts` (pure, tested): for each picked muscle, exercises from your routines' pools first (usual picks first), then the library, the longest-waiting first; default count from your routines' slot minimums (else 2 for big muscles, 1 for small), 1–4. Muscles not trained for 5+ days (or never) are highlighted. No AI. A focus workout has no routine: it counts toward the goal and fills no day. Its exercises (no slot, not add-ons) swap within the same muscle.
+- After a workout that didn't fill today's planned day, the finished screen asks once: keep it for later (it becomes missed) or skip it this week.
 
 **Logging**
 
@@ -243,9 +249,9 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 | **M4 · Daily, food, body** | Daily log, food check-in, bodyweight, measurements, private photos                                                                                                                    | Full daily loop                      |
 | **M5 · Habits and Kuma**   | Streaks, XP, medals, badges, Kuma moods and stickers, Web Push reminders                                                                                                              | The fun layer                        |
 | **M6 · AI phase 1**        | Quick log, smart swap, missed-day helper, weekly recap, AI settings                                                                                                                   | AI features                          |
-| **M6.5 · Plan rework**     | Routine library independent of programs, seven-day week with reusable routines, templates, Start as a bottom sheet                                                                    | Planning makes sense                 |
+| **M6.5 · Plan rework**     | Routine library independent of programs, seven-day week with reusable routines, templates, Start as a bottom sheet, choose a focus (rules)                                            | Planning makes sense                 |
 | **M7 · Polish**            | Onboarding, dark-theme pass, empty states, JSON export, backup script                                                                                                                 | Ready for daily use                  |
-| Later                      | Choose a focus, Ask Kuma                                                                                                                                                              | AI phase 2                           |
+| Later                      | Ask Kuma                                                                                                                                                                              | AI phase 2                           |
 
 ---
 

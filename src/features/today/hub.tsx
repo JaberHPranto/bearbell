@@ -3,8 +3,7 @@ import { motion } from 'motion/react';
 import { useAwards } from '@/data/awards';
 import { useBodyWeights } from '@/data/body';
 import { useSessionList } from '@/data/history';
-import { usePrograms } from '@/data/programs';
-import { useRoutines } from '@/data/routines';
+import { useRoutineLibrary } from '@/data/routines';
 import { riseItem, spring, staggerList } from '@/ui/motion';
 
 type Folder = {
@@ -18,8 +17,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Shortcuts to the places that live a tap deeper: folders with Kuma peeking out. */
 export function Hub() {
-  const programs = usePrograms();
-  const routines = useRoutines(programs?.active?.id);
+  const routines = useRoutineLibrary();
   const sessions = useSessionList();
   const awards = useAwards();
   const weights = useBodyWeights();
@@ -27,7 +25,7 @@ export function Hub() {
 
   const folders: Folder[] = [
     {
-      to: '/plan',
+      to: '/plan/routines',
       title: 'Routines',
       detail: routines && plural(routines.length, 'routine'),
       sticker: 'clipboard',

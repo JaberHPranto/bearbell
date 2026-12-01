@@ -38,8 +38,8 @@ export type SetKind = (typeof SET_KINDS)[number];
 export const SET_SOURCES = ['manual', 'voice', 'text'] as const;
 
 /**
- * `addons` is a hidden program that only holds the add-on routine (shrugs, abs, forearms);
- * it is never active or scheduled.
+ * Kept for existing rows. `addons` was the hidden program that held the add-on routine before
+ * M6.5 (now a routine marked `is_addon`); new programs are `split` and the kind isn't shown.
  */
 export const PROGRAM_KINDS = ['split', 'full_body', 'upper_lower', 'addons'] as const;
 export type ProgramKind = (typeof PROGRAM_KINDS)[number];

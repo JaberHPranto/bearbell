@@ -5,6 +5,7 @@ import { newDraft, type WorkoutDraft } from '@/domain/workout';
 import { checkAwards } from './awards';
 import { deleteSession, loadSessionDetail } from './history';
 import { newId } from './ids';
+import { loadProgramDays } from './programs';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { type NewRow, removeOp, saveOp } from './sync/local-writes';
@@ -41,10 +42,8 @@ export async function loadDemoHistory(store: UserStore, now = new Date()): Promi
   if (await db.draft.get('active')) throw new Error('Finish or discard the current workout first.');
   const program = (await db.programs.toArray()).find((p) => p.deletedAt === null && p.isActive);
   if (!program) throw new Error('Pick a program first.');
-  const routines = (await db.routines.where('programId').equals(program.id).toArray()).filter(
-    (r) => r.deletedAt === null && r.weekday !== null,
-  );
-  if (routines.length === 0) throw new Error('The active program has no planned days.');
+  const days = await loadProgramDays(db, program.id);
+  if (days.length === 0) throw new Error('The active program has no planned days.');
 
   const random = seededRandom(20261201);
   const today = trainingDate(now);
@@ -54,11 +53,11 @@ export async function loadDemoHistory(store: UserStore, now = new Date()): Promi
   const trainingDays: IsoDate[] = [];
   let workouts = 0;
   for (let week = 0; week <= WEEKS; week++) {
-    for (const routine of routines) {
-      const date = addDays(firstWeek, week * 7 + (routine.weekday ?? 1) - 1);
+    for (const day of days) {
+      const date = addDays(firstWeek, week * 7 + day.weekday - 1);
       if (daysBetween(date, today) <= 0) continue; // only days before today
       if (random() < 0.12) continue; // a missed day now and then
-      const plan = await planFromRoutine(store, routine.id);
+      const plan = await planFromRoutine(store, day.routineId);
       const startedAt = new Date(
         `${date}T12:${String(10 + Math.floor(random() * 40)).padStart(2, '0')}:00.000Z`,
       );
@@ -66,7 +65,7 @@ export async function loadDemoHistory(store: UserStore, now = new Date()): Promi
       const draft = newDraft(
         {
           sessionId: newId(),
-          routineId: routine.id,
+          routineId: day.routineId,
           title: plan.title,
           startedAt: startedAt.toISOString(),
           restSeconds: 90,

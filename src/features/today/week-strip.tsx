@@ -22,7 +22,7 @@ export function WeekStrip({ days }: { days: WeekDay[] }) {
     <ol className="grid grid-cols-7 gap-1">
       {days.map((day) => {
         const name = WEEKDAY_SHORT[day.weekday - 1] ?? '';
-        const label = `${name}${day.planned ? `, ${day.planned.name}` : ''}: ${STATE_TEXT[day.state]}${
+        const label = `${name}${day.plan ? `, ${day.plan.routine.name}` : ''}: ${STATE_TEXT[day.state]}${
           day.isToday && day.state !== 'today' ? ' (today)' : ''
         }`;
         return (

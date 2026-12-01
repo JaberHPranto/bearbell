@@ -3,7 +3,7 @@ import type { IsoDate } from './time';
 import {
   type FinishedSession,
   muscleRecency,
-  type PlannedRoutine,
+  type PlannedDay,
   planWeek,
   type WeekPlan,
 } from './week';
@@ -25,49 +25,49 @@ const [mon, tue, wed, thu, fri, sat, sun] = [0, 1, 2, 3, 4, 5, 6].map(date) as [
   IsoDate,
 ];
 
-const chest: PlannedRoutine = { id: 'chest', name: 'Chest · Biceps', weekday: 1, position: 0 };
-const back: PlannedRoutine = { id: 'back', name: 'Back · Triceps', weekday: 2, position: 1 };
-const legs: PlannedRoutine = { id: 'legs', name: 'Legs', weekday: 3, position: 2 };
-const arms: PlannedRoutine = { id: 'arms', name: 'Arms', weekday: 4, position: 3 };
-const chestBack: PlannedRoutine = {
-  id: 'chestback',
-  name: 'Chest · Back',
-  weekday: 5,
-  position: 4,
-};
+const on = (weekday: PlannedDay['weekday'], id: string, name: string): PlannedDay => ({
+  weekday,
+  routine: { id, name },
+});
+const chest = on(1, 'chest', 'Chest · Biceps');
+const back = on(2, 'back', 'Back · Triceps');
+const legs = on(3, 'legs', 'Legs');
+const arms = on(4, 'arms', 'Arms');
+const chestBack = on(5, 'chestback', 'Chest · Back');
 const fiveDay = [chest, back, legs, arms, chestBack];
 
-const did = (routine: PlannedRoutine | null, on: IsoDate): FinishedSession => ({
-  routineId: routine?.id ?? null,
-  trainingDate: on,
+const did = (day: PlannedDay | null, date: IsoDate): FinishedSession => ({
+  routineId: day?.routine.id ?? null,
+  trainingDate: date,
 });
 
 function week(
   today: IsoDate,
   sessions: FinishedSession[] = [],
-  over: { routines?: PlannedRoutine[]; skipped?: string[]; goal?: number } = {},
+  over: { days?: PlannedDay[]; skipped?: number[]; goal?: number } = {},
 ): WeekPlan {
   return planWeek({
     today,
-    routines: over.routines ?? fiveDay,
+    days: over.days ?? fiveDay,
     sessions,
     skipped: new Set(over.skipped ?? []),
     goal: over.goal ?? 5,
   });
 }
 
+/** Status of the first planned day with this routine. */
 const status = (plan: WeekPlan, id: string) =>
-  plan.routines.find((r) => r.routine.id === id)?.status;
+  plan.planned.find((d) => d.routine.id === id)?.status;
 const dayStates = (plan: WeekPlan) => plan.days.map((d) => d.state);
 const optionIds = (plan: WeekPlan) =>
-  plan.today.options.map((o) => `${o.kind}:${o.state.routine.id}`);
+  plan.today.options.map((o) => `${o.kind}:${o.day.routine.id}`);
 
 describe('a normal week', () => {
   it('Monday morning: today is Chest, the rest are upcoming', () => {
     const plan = week(mon);
     expect(plan.weekStart).toBe(mon);
     expect(plan.today.planned?.routine.id).toBe('chest');
-    expect(plan.routines.map((r) => r.status)).toEqual([
+    expect(plan.planned.map((d) => d.status)).toEqual([
       'today',
       'upcoming',
       'upcoming',
@@ -140,7 +140,7 @@ describe('missed workouts', () => {
     const nextMonday = date(7);
     const plan = week(nextMonday, lastWeek);
     expect(plan.weekStart).toBe(nextMonday);
-    expect(plan.routines.map((r) => r.status)).toEqual([
+    expect(plan.planned.map((d) => d.status)).toEqual([
       'today',
       'upcoming',
       'upcoming',
@@ -154,14 +154,14 @@ describe('missed workouts', () => {
 
 describe('skipping', () => {
   it('a skipped workout is not missed, not offered, and not counted against anything', () => {
-    const plan = week(thu, [did(chest, mon), did(back, tue)], { skipped: ['legs'] });
+    const plan = week(thu, [did(chest, mon), did(back, tue)], { skipped: [3] });
     expect(status(plan, 'legs')).toBe('skipped');
     expect(optionIds(plan)).toEqual(['early:chestback']);
     expect(dayStates(plan).slice(0, 5)).toEqual(['done', 'done', 'skipped', 'today', 'upcoming']);
   });
 
   it('doing a workout that was skipped still marks it done', () => {
-    const plan = week(thu, [did(legs, thu)], { skipped: ['legs'] });
+    const plan = week(thu, [did(legs, thu)], { skipped: [3] });
     expect(status(plan, 'legs')).toBe('done');
   });
 });
@@ -189,7 +189,7 @@ describe('the weekly goal', () => {
   it('follows the goal of the active program', () => {
     const fourDay = [chest, back, legs, arms];
     const sessions = [did(chest, mon), did(back, tue), did(legs, wed), did(arms, thu)];
-    expect(week(thu, sessions, { routines: fourDay, goal: 4 }).goalMet).toBe(true);
+    expect(week(thu, sessions, { days: fourDay, goal: 4 }).goalMet).toBe(true);
     expect(week(thu, sessions, { goal: 5 }).goalMet).toBe(false);
   });
 
@@ -200,16 +200,7 @@ describe('the weekly goal', () => {
   });
 });
 
-describe('unscheduled routines and weekends', () => {
-  const stretch: PlannedRoutine = { id: 'stretch', name: 'Mobility', weekday: null, position: 9 };
-
-  it('offers a routine without a weekday as an extra, any day', () => {
-    const plan = week(wed, [], { routines: [...fiveDay, stretch] });
-    expect(status(plan, 'stretch')).toBe('extra');
-    expect(optionIds(plan).at(-1)).toBe('extra:stretch');
-    expect(plan.days.every((d) => d.planned?.id !== 'stretch')).toBe(true);
-  });
-
+describe('weekends and empty weeks', () => {
   it('shows the weekend as rest when nothing is planned', () => {
     const plan = week(
       sun,
@@ -221,7 +212,7 @@ describe('unscheduled routines and weekends', () => {
   });
 
   it('handles a week with no routines at all', () => {
-    const plan = week(wed, [], { routines: [] });
+    const plan = week(wed, [], { days: [] });
     expect(plan.days.map((d) => d.state)).toEqual([
       'rest',
       'rest',
@@ -233,6 +224,60 @@ describe('unscheduled routines and weekends', () => {
     ]);
     expect(plan.today.planned).toBeNull();
     expect(plan.today.options).toEqual([]);
+  });
+});
+
+describe('reusable routines (M6.5)', () => {
+  const upper = (d: PlannedDay['weekday']) => on(d, 'upper', 'Upper');
+  const lower = (d: PlannedDay['weekday']) => on(d, 'lower', 'Lower');
+  const upperLower = [upper(1), lower(2), upper(4), lower(5)];
+
+  it('the same routine on two days needs two workouts', () => {
+    const plan = week(thu, [did(upper(1), mon)], { days: upperLower, goal: 4 });
+    expect(plan.planned.map((d) => `${d.weekday}:${d.status}`)).toEqual([
+      '1:done',
+      '2:missed',
+      '4:today',
+      '5:upcoming',
+    ]);
+  });
+
+  it('a workout on its own planned day fills that day, not an earlier missed one', () => {
+    const plan = week(thu, [did(upper(4), thu)], { days: upperLower, goal: 4 });
+    expect(plan.planned.map((d) => `${d.weekday}:${d.status}`)).toEqual([
+      '1:missed',
+      '2:missed',
+      '4:done',
+      '5:upcoming',
+    ]);
+  });
+
+  it('a missed routine done on a rest day fills the missed day', () => {
+    // Wednesday's Legs missed, done on Saturday.
+    const plan = week(sat, [did(chest, mon), did(back, tue), did(legs, sat)]);
+    const wednesday = plan.planned.find((d) => d.weekday === 3);
+    expect(wednesday).toMatchObject({ status: 'done', doneOn: sat });
+    expect(plan.days[2]?.state).toBe('moved');
+    expect(plan.days[5]?.state).toBe('done');
+  });
+
+  it('a workout that fills no day is an extra: it counts for the goal and fills nothing', () => {
+    const plan = week(wed, [did(null, wed)]);
+    expect(plan.trainedDays).toBe(1);
+    expect(status(plan, 'legs')).toBe('today');
+    expect(plan.today.trainedToday).toBe(true);
+  });
+
+  it('done early: a later day is filled by a workout today', () => {
+    const plan = week(mon, [did(chest, mon), did(legs, mon)]);
+    expect(status(plan, 'legs')).toBe('done');
+    expect(plan.days[2]?.state).toBe('moved');
+  });
+
+  it('plans a weekend day like any other', () => {
+    const plan = week(sat, [], { days: [...fiveDay, on(6, 'mobility', 'Mobility')] });
+    expect(plan.today.planned?.routine.id).toBe('mobility');
+    expect(plan.days[5]?.state).toBe('today');
   });
 });
 

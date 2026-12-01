@@ -84,7 +84,7 @@ A new synced table needs `...syncColumns`, `...ownerPolicies()` and a custom mig
 
 1. Create the Supabase project and the single user (Authentication › Add user). Keep sign-ups off.
    Sign-in uses a 6-digit code, not a link. In the dashboard, open Authentication › Email Templates › **Magic Link**, set the subject to "Your Bearbell code" and the body to the contents of `supabase/templates/magic_link.html` (it must contain `{{ .Token }}`). Without this the email contains only a link. Local Supabase picks the template up from `config.jsonc` after `pnpm db:stop && pnpm db:start`. Also add a custom SMTP sender (Authentication › SMTP) if the built-in mailer's rate limit gets in the way.
-2. `supabase link --project-ref <ref>`, then `pnpm db:push`.
+2. `supabase link --project-ref <ref>`, then `pnpm db:push`. Always push database changes **before** deploying a new app build (M6.5 moved routines into a library; an app ahead of its database can't sync).
 3. `pnpm functions:deploy` (always `--use-api`, because functions import from `shared/`). Press "Ping" in Profile › Diagnostics to confirm the `hello` function answers.
 4. Deploy the static build (`pnpm build` → `dist/`) to Cloudflare Pages with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build variables, then open it on the S24 and "Install app".
 

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { missedDayLine, missedDayPick } from './missed-day';
 import { isoDate } from './time';
-import { type FinishedSession, type PlannedRoutine, planWeek } from './week';
+import { type FinishedSession, type PlannedDay, planWeek } from './week';
 
 // The week from the planner's own docs: Chest, Back, Legs, Arms, Chest·Back on Mon–Fri.
-const routines: PlannedRoutine[] = [
-  { id: 'chest', name: 'Chest', weekday: 1, position: 0 },
-  { id: 'back', name: 'Back', weekday: 2, position: 0 },
-  { id: 'legs', name: 'Legs', weekday: 3, position: 0 },
-  { id: 'arms', name: 'Arms', weekday: 4, position: 0 },
-  { id: 'chestback', name: 'Chest · Back', weekday: 5, position: 0 },
+const days: PlannedDay[] = [
+  { weekday: 1, routine: { id: 'chest', name: 'Chest' } },
+  { weekday: 2, routine: { id: 'back', name: 'Back' } },
+  { weekday: 3, routine: { id: 'legs', name: 'Legs' } },
+  { weekday: 4, routine: { id: 'arms', name: 'Arms' } },
+  { weekday: 5, routine: { id: 'chestback', name: 'Chest · Back' } },
 ];
 const mon = isoDate('2026-11-30');
 const tue = isoDate('2026-12-01');
@@ -19,8 +19,8 @@ const did = (routineId: string, trainingDate: string): FinishedSession => ({
   trainingDate,
 });
 
-const plan = (today: typeof thu, sessions: FinishedSession[], skipped: string[] = []) =>
-  planWeek({ today, routines, sessions, skipped: new Set(skipped), goal: 5 });
+const plan = (today: typeof thu, sessions: FinishedSession[], skipped: number[] = []) =>
+  planWeek({ today, days, sessions, skipped: new Set(skipped), goal: 5 });
 
 describe('missedDayPick', () => {
   const missedWednesday = [did('chest', mon), did('back', tue)];
@@ -34,7 +34,13 @@ describe('missedDayPick', () => {
       ]),
       thu,
     );
-    expect(pick).toEqual({ routineId: 'legs', name: 'Legs', daysAgo: 8, plannedName: 'Arms' });
+    expect(pick).toEqual({
+      routineId: 'legs',
+      weekday: 3,
+      name: 'Legs',
+      daysAgo: 8,
+      plannedName: 'Arms',
+    });
     expect(pick && missedDayLine(pick)).toBe("Legs was 8 days ago, I'd do it instead of Arms.");
   });
   it('says nothing when today’s own workout has waited longer than the missed one', () => {
@@ -63,7 +69,7 @@ describe('missedDayPick', () => {
     expect(missedDayPick(plan(tue, [did('chest', mon)]), new Map(), tue)).toBeNull();
   });
   it('says nothing once the missed one is skipped', () => {
-    expect(missedDayPick(plan(thu, missedWednesday, ['legs']), new Map(), thu)).toBeNull();
+    expect(missedDayPick(plan(thu, missedWednesday, [3]), new Map(), thu)).toBeNull();
   });
   it('says nothing after training today', () => {
     expect(

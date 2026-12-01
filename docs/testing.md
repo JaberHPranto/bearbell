@@ -40,14 +40,27 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 
 ## M2 · Plan and Today
 
-1. **First-run seed.** Your 5-day split exists as the active program; a hidden add-ons program exists.
-2. **Plan.** The week shows Mon–Fri rows (weekends only if planned). Switch program in one tap; create an empty program and a copy; edit the weekly goal; duplicate; delete.
+1. **First-run seed.** Your 5-day split is the active program, its five routines are in Plan › Routines, and the Add-ons list sits at the bottom there.
+2. **Plan.** See M6.5 below for Week, Routines and templates. Switch program in one tap; edit the weekly goal; duplicate; delete (its routines stay).
 3. **Today.** Kuma, the week card and goal, food card, consistency calendar and four folder shortcuts (Routines, History, Awards, Body) show; today's workout starts in one tap. The calendar shows this month (arrows go back, never past this month); Year shows twelve mini months, and tapping one opens it. Tap a day: a sheet shows that day's workout (sets, volume, top set per exercise, Open workout), how it felt and food; an empty day shows sleeping Kuma.
-4. **Flexible week.** The center Start button lists today's routine first, then missed ones (with Skip), planned, done and skipped ones, each labelled. Skip a missed workout and bring it back from Today. Expired plans disappear after the week ends. "Last trained" per muscle group is on Progress.
+4. **Flexible week.** Miss a day: it shows as missed (Start sheet and Today) until Sunday. Do it on a later or rest day: that missed day turns done ("moved" on the strip). Skip it, and bring it back from Today. Next Monday starts clean. "Last trained" per muscle group is on Progress.
 5. **Swap.** In a workout, swap an exercise with another from the same slot's pool; it's allowed only until a set is ticked. In the swap sheet the list is ordered by how long since each exercise was last done, with a reason (M6).
 6. **Machine setups.** Save a seat/pin setting "for next time" and "just today". Next workout shows the saved one.
 7. **Add-ons.** Add a one-tap add-on chip to a workout.
 8. **Resume.** An unfinished workout shows a Resume card on Today.
+
+## M6.5 · Plan rework
+
+1. **Week.** Plan › Week shows Mon–Sun every time; today's day has a honey ring. The program card says "N days planned · goal G"; when they differ a hint says so.
+2. **Place a routine.** Tap Sat (Rest +): the sheet lists every routine in the library. Pick Legs: Saturday shows Legs. Plan › Routines › Legs now says "5-day split · Wed, Sat". Tap Sat again: Edit this routine, Make it rest.
+3. **New routine for a day.** From a rest day, "New routine for Saturday": name it, the editor opens, and Saturday holds it.
+4. **Library.** Plan › Routines lists each routine once with where it's planned. In the editor: "Planned on", Duplicate as a variant (makes "… B", placed nowhere), Delete (warns which days become rest). Add-ons have no delete or duplicate.
+5. **Templates.** Switch › New program › Push / Pull / Legs: Push and Pull are created, Legs is your existing Legs (no copy). Full body puts one routine on Mon, Wed, Fri. Empty gives seven rest days.
+6. **Start sheet.** The centre button opens a sheet over the page: Today (ember), Missed · day with Skip, Planned · day, then "All routines (n)" folded. With a workout running the button resumes it.
+7. **Pick exercises.** Opens an empty workout with the exercise picker already open.
+8. **Choose a focus.** Pick Chest, Triceps, Abs: chips show days since trained, neglected ones highlighted; steppers set exercises each (1–4). Start: the workout is titled "Chest · Triceps · Abs focus" with your pool's usual picks first. Swap on one of them lists other exercises for that muscle.
+9. **Keep or skip.** On a day with something planned, finish a focus (or another routine): the finished screen asks "X was planned today. Keep it for later / Skip it this week". Skip shows it under "Skipped" on Today.
+10. **Migration (once, on the real account).** After `pnpm db:push` and updating the app: your week looks the same as before, skips this week are kept, the Add-ons list is still offered in workouts, and history is unchanged.
 
 ## M3 · Progress
 

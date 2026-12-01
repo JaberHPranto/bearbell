@@ -1,7 +1,7 @@
 import { newId } from '@/data/ids';
 import { useStore } from '@/data/store-context';
 import { useTrainingToday } from '@/data/week';
-import { setShapeFor, usePrevious, useSlotPool } from '@/data/workouts';
+import { setShapeFor, useMuscleAlternatives, usePrevious, useSlotPool } from '@/data/workouts';
 import { rankSwapOptions } from '@/domain/swap';
 import type { IsoDate } from '@/domain/time';
 import { type DraftExercise, swapExercise } from '@/domain/workout';
@@ -18,11 +18,17 @@ type Props = {
   onOpenChange: (open: boolean) => void;
 };
 
-/** Swap a slot exercise for another from the same pool (e.g. the machine is taken). */
+/**
+ * Swap an exercise for another (e.g. the machine is taken): from its slot's pool, or for a focus
+ * exercise, from the other exercises for the same muscle.
+ */
 export function SwapSheet({ exercise, name, names, inWorkout, open, onOpenChange }: Props) {
   const store = useStore();
   const update = useWorkout((s) => s.update);
-  const pool = useSlotPool(open ? exercise.slotId : null);
+  const fromSlot = exercise.slotId !== null;
+  const slotPool = useSlotPool(open && fromSlot ? exercise.slotId : null);
+  const sameMuscle = useMuscleAlternatives(open && !fromSlot ? exercise.exerciseId : null);
+  const pool = fromSlot ? slotPool : sameMuscle;
   const sessionId = useWorkout((s) => s.draft?.sessionId ?? '');
   const options = (pool ?? []).filter(
     (p) =>
@@ -56,11 +62,17 @@ export function SwapSheet({ exercise, name, names, inWorkout, open, onOpenChange
       open={open}
       onOpenChange={onOpenChange}
       title={`Swap ${name}`}
-      description="From this slot's pool, the one you've left alone longest first. Once you finish, what you picked becomes the usual one."
+      description={
+        fromSlot
+          ? "From this slot's pool, the one you've left alone longest first. Once you finish, what you picked becomes the usual one."
+          : 'Other exercises for the same muscle, the one you have left alone longest first.'
+      }
     >
       {pool === undefined || ranked === null ? null : options.length === 0 ? (
         <p className="text-sm font-bold text-muted">
-          Nothing else in this slot's pool. Add more in Plan, or use Add exercise.
+          {fromSlot
+            ? "Nothing else in this slot's pool. Add more in Plan, or use Add exercise."
+            : 'No other exercises for this muscle. Add one in Plan › Exercises.'}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

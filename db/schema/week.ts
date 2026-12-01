@@ -3,7 +3,6 @@ import { check, date, index, pgEnum, pgTable, smallint, uuid } from 'drizzle-orm
 import { WEEK_ACTIONS } from '../../shared/vocab.ts';
 import { ownerPolicies, syncColumns } from './columns';
 import { programs } from './programs';
-import { routines } from './routines';
 
 export { WEEK_ACTIONS };
 
@@ -33,21 +32,21 @@ export const programWeeks = pgTable(
   ],
 );
 
-/** Something done to a routine for one week, e.g. skipping a missed workout. Weeks expire. */
+/** Something done to a planned day for one week, e.g. skipping a missed workout. Weeks expire. */
 export const weekActions = pgTable(
   'week_actions',
   {
     ...syncColumns,
     weekStart: date('week_start', { mode: 'string' }).notNull(),
-    routineId: uuid('routine_id')
-      .notNull()
-      .references(() => routines.id, { onDelete: 'cascade' }),
+    /** The planned day the action is about (1 Monday … 7 Sunday), e.g. skipping Wednesday. */
+    weekday: smallint('weekday').notNull(),
     action: weekActionEnum('action').notNull().default('skipped'),
   },
   (t) => [
     index('week_actions_pull_cursor').on(t.userId, t.updatedAt, t.id),
     index('week_actions_by_week').on(t.userId, t.weekStart),
     check('week_actions_is_monday', sql`extract(isodow from ${t.weekStart}) = 1`),
+    check('week_actions_weekday_range', sql`${t.weekday} between 1 and 7`),
     ...ownerPolicies(),
   ],
 );

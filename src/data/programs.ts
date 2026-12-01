@@ -1,32 +1,32 @@
-import type { ProgramKind } from '@shared/vocab.ts';
+import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@db/seed/templates';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import {
   activeProgram,
-  addonsProgram,
   listedPrograms,
   type ProgramLike,
   recordedWeek,
   switchProgram,
   weekRecordNeeded,
 } from '@/domain/programs';
-import { nextPosition, ordered } from '@/domain/routines';
+import { nextPosition } from '@/domain/routines';
 import { type IsoDate, trainingDate, weekStart } from '@/domain/time';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
 import { removeOp, saveOp } from './sync/local-writes';
 import type { RowOf } from './sync/tables';
+import { templateOps } from './templates';
 
 export type Program = RowOf<'programs'>;
 export type ProgramWeek = RowOf<'programWeeks'>;
+
+export type ProgramDay = RowOf<'programDays'>;
 
 export type Programs = {
   /** Programs to pick from, in saved order. */
   listed: Program[];
   active: Program | undefined;
-  /** The hidden program holding the add-on routine. */
-  addons: Program | undefined;
 };
 
 export function usePrograms(): Programs | undefined {
@@ -37,7 +37,6 @@ export function usePrograms(): Programs | undefined {
       rows && {
         listed: listedPrograms(rows),
         active: activeProgram(rows),
-        addons: addonsProgram(rows),
       },
     [rows],
   );
@@ -71,6 +70,64 @@ export async function ensureWeekRecord(store: StoreForWeeks, now = new Date()): 
   await store.commit(await weekRecordOps(store, active, currentWeekStart(now)));
 }
 
+// ── A program's week ─────────────────────────────────────────────────────────────────────
+
+const live = <T extends { deletedAt: string | null }>(rows: T[]) =>
+  rows.filter((r) => r.deletedAt === null);
+
+/** A program's live days (one per weekday at most), Monday first. */
+export async function loadProgramDays(
+  db: UserStore['db'],
+  programId: string,
+): Promise<ProgramDay[]> {
+  const rows = live(await db.programDays.where('programId').equals(programId).toArray());
+  // Two phones could each place a routine on the same day offline; the later edit wins.
+  const byDay = new Map<number, ProgramDay>();
+  for (const row of rows.sort((a, b) => a.clientUpdatedAt.localeCompare(b.clientUpdatedAt))) {
+    byDay.set(row.weekday, row);
+  }
+  return [...byDay.values()].sort((a, b) => a.weekday - b.weekday);
+}
+
+export function useProgramDays(programId: string | undefined): ProgramDay[] | undefined {
+  const { db } = useStore();
+  return useLiveQuery(
+    async () => (programId ? loadProgramDays(db, programId) : []),
+    [db, programId],
+  );
+}
+
+/** Places a routine on a day, replacing what was there; null makes the day rest. */
+export async function setProgramDay(
+  store: UserStore,
+  programId: string,
+  weekday: number,
+  routineId: string | null,
+): Promise<void> {
+  const rows = live(
+    await store.db.programDays.where('programId').equals(programId).toArray(),
+  ).filter((d) => d.weekday === weekday);
+  const [keep, ...extra] = rows;
+  if (routineId === null) {
+    await store.commit([
+      removeOp(
+        'programDays',
+        rows.map((d) => d.id),
+      ),
+    ]);
+    return;
+  }
+  await store.commit([
+    saveOp('programDays', [
+      keep ? { ...keep, routineId } : { id: newId(), programId, weekday, routineId },
+    ]),
+    removeOp(
+      'programDays',
+      extra.map((d) => d.id),
+    ),
+  ]);
+}
+
 // ── Programs ─────────────────────────────────────────────────────────────────────────────
 
 /** What the week record needs from the store. */
@@ -78,57 +135,47 @@ type StoreForWeeks = Pick<UserStore, 'db' | 'commit'>;
 
 export type ProgramInput = {
   name: string;
-  kind: Exclude<ProgramKind, 'addons'>;
   daysPerWeek: number;
+  template: ProgramTemplate['id'];
 };
 
-/** Creates a program; the very first one becomes active. */
-export async function createProgram(store: UserStore, input: ProgramInput): Promise<string> {
-  const all = await store.db.programs.toArray();
-  const listed = listedPrograms(all);
+export const templateById = (id: ProgramTemplate['id']) =>
+  PROGRAM_TEMPLATES.find((t) => t.id === id) ?? PROGRAM_TEMPLATES[0];
+
+/** Creates a program from a template; the very first one becomes active. */
+export async function createProgram(
+  store: Pick<UserStore, 'db' | 'commit'>,
+  input: ProgramInput,
+): Promise<string> {
+  const listed = listedPrograms(await store.db.programs.toArray());
   const id = newId();
+  const template = templateById(input.template);
   await store.commit([
     saveOp('programs', [
       {
         id,
         name: input.name.trim(),
-        kind: input.kind,
+        kind: 'split',
         daysPerWeek: input.daysPerWeek,
         isActive: listed.length === 0,
         position: nextPosition(listed),
       },
     ]),
+    ...(template ? await templateOps(store.db, template, id) : []),
   ]);
   if (listed.length === 0) await ensureWeekRecord(store);
   return id;
 }
 
-/** A copy of a program with its routines, slots and pools; handy for a 4-day variant. */
+/** A copy of a program's week. Routines are shared, not copied (edit one, both follow). */
 export async function duplicateProgram(
   store: UserStore,
   source: Program,
   name: string,
 ): Promise<string> {
-  const { db } = store;
-  const listed = listedPrograms(await db.programs.toArray());
-  const routines = ordered(await db.routines.where('programId').equals(source.id).toArray());
-  const slots = ordered(
-    await db.routineSlots
-      .where('routineId')
-      .anyOf(routines.map((r) => r.id))
-      .toArray(),
-  );
-  const pool = ordered(
-    await db.slotPoolItems
-      .where('slotId')
-      .anyOf(slots.map((s) => s.id))
-      .toArray(),
-  );
-
+  const listed = listedPrograms(await store.db.programs.toArray());
+  const days = await loadProgramDays(store.db, source.id);
   const programId = newId();
-  const routineIds = new Map(routines.map((r) => [r.id, newId()]));
-  const slotIds = new Map(slots.map((s) => [s.id, newId()]));
-
   await store.commit([
     saveOp('programs', [
       {
@@ -141,37 +188,8 @@ export async function duplicateProgram(
       },
     ]),
     saveOp(
-      'routines',
-      routines.map((r) => ({
-        id: routineIds.get(r.id) ?? newId(),
-        programId,
-        name: r.name,
-        weekday: r.weekday,
-        position: r.position,
-        note: r.note,
-      })),
-    ),
-    saveOp(
-      'routineSlots',
-      slots.map((s) => ({
-        id: slotIds.get(s.id) ?? newId(),
-        routineId: routineIds.get(s.routineId) ?? s.routineId,
-        muscle: s.muscle,
-        label: s.label,
-        minCount: s.minCount,
-        maxCount: s.maxCount,
-        position: s.position,
-      })),
-    ),
-    saveOp(
-      'slotPoolItems',
-      pool.map((p) => ({
-        id: newId(),
-        slotId: slotIds.get(p.slotId) ?? p.slotId,
-        exerciseId: p.exerciseId,
-        isUsual: p.isUsual,
-        position: p.position,
-      })),
+      'programDays',
+      days.map((d) => ({ id: newId(), programId, weekday: d.weekday, routineId: d.routineId })),
     ),
   ]);
   return programId;
@@ -197,39 +215,14 @@ export async function activateProgram(store: UserStore, targetId: string): Promi
   ]);
 }
 
-/** Deletes a program with its routines, slots and pools. The active program can't be deleted. */
+/** Deletes a program and its week. Its routines stay in the library. Not the active one. */
 export async function deleteProgram(store: UserStore, program: Program): Promise<void> {
   if (program.isActive) throw new Error('Switch to another program before deleting this one');
-  const { db } = store;
-  const routines = await db.routines.where('programId').equals(program.id).toArray();
-  const slots = await db.routineSlots
-    .where('routineId')
-    .anyOf(routines.map((r) => r.id))
-    .toArray();
-  const pool = await db.slotPoolItems
-    .where('slotId')
-    .anyOf(slots.map((s) => s.id))
-    .toArray();
-  const actions = await db.weekActions
-    .where('routineId')
-    .anyOf(routines.map((r) => r.id))
-    .toArray();
+  const days = live(await store.db.programDays.where('programId').equals(program.id).toArray());
   await store.commit([
     removeOp(
-      'slotPoolItems',
-      pool.map((p) => p.id),
-    ),
-    removeOp(
-      'weekActions',
-      actions.map((a) => a.id),
-    ),
-    removeOp(
-      'routineSlots',
-      slots.map((s) => s.id),
-    ),
-    removeOp(
-      'routines',
-      routines.map((r) => r.id),
+      'programDays',
+      days.map((d) => d.id),
     ),
     removeOp('programs', [program.id]),
   ]);

@@ -1,3 +1,4 @@
+import { PROGRAM_TEMPLATES, type ProgramTemplate } from '@db/seed/templates';
 import { Add01Icon, PencilEdit02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useEffect, useState } from 'react';
 import {
@@ -10,20 +11,12 @@ import {
   updateProgram,
 } from '@/data/programs';
 import { useStore } from '@/data/store-context';
-import { DEFAULT_DAYS, KIND_LABEL } from '@/domain/programs';
 import { Button } from '@/ui/button';
-import { ChoiceChips } from '@/ui/chips';
 import { cn } from '@/ui/cn';
 import { TextField } from '@/ui/field';
 import { Icon } from '@/ui/icon';
 import { Sheet } from '@/ui/sheet';
 import { Stepper } from '@/ui/stepper';
-
-type Kind = keyof typeof KIND_LABEL;
-const kindOptions = (Object.keys(KIND_LABEL) as Kind[]).map((value) => ({
-  value,
-  label: KIND_LABEL[value],
-}));
 
 const goalText = (days: number) => `${days} workout${days === 1 ? '' : 's'} a week`;
 
@@ -76,8 +69,7 @@ export function ProgramsSheet({
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-extrabold">{program.name}</span>
                   <span className="text-[13px] font-bold text-muted">
-                    {KIND_LABEL[program.kind === 'addons' ? 'split' : program.kind]} ·{' '}
-                    {goalText(program.daysPerWeek)}
+                    Goal: {goalText(program.daysPerWeek)}
                   </span>
                 </span>
               </button>
@@ -113,7 +105,7 @@ export function ProgramsSheet({
   );
 }
 
-type CopyChoice = 'empty' | 'copy';
+type StartFrom = ProgramTemplate['id'] | 'copy';
 
 function NewProgramSheet({
   open,
@@ -128,32 +120,54 @@ function NewProgramSheet({
 }) {
   const store = useStore();
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<Kind>('split');
-  const [days, setDays] = useState(DEFAULT_DAYS.split);
-  const [copy, setCopy] = useState<CopyChoice>(copyFrom ? 'copy' : 'empty');
+  const [start, setStart] = useState<StartFrom>('empty');
+  const [days, setDays] = useState(4);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setName('');
-    setKind('split');
-    setDays(DEFAULT_DAYS.split);
-    setCopy(copyFrom ? 'copy' : 'empty');
+    setStart('empty');
+    setDays(4);
     setError(null);
-  }, [open, copyFrom]);
+  }, [open]);
+
+  const choices: { value: StartFrom; label: string; description: string; goal: number }[] = [
+    ...PROGRAM_TEMPLATES.map((t) => ({
+      value: t.id,
+      label: t.name,
+      description: t.description,
+      goal: t.goal,
+    })),
+    ...(copyFrom
+      ? [
+          {
+            value: 'copy' as const,
+            label: `Copy of ${copyFrom.name}`,
+            description: 'Same routines on the same days.',
+            goal: copyFrom.daysPerWeek,
+          },
+        ]
+      : []),
+  ];
 
   async function create() {
-    const clean = name.trim();
+    const chosen = choices.find((c) => c.value === start);
+    const clean = name.trim() || (start !== 'empty' && chosen ? chosen.label : '');
     if (!clean) return setError('Give it a name.');
     setBusy(true);
     try {
-      if (copy === 'copy' && copyFrom) {
+      if (start === 'copy' && copyFrom) {
         const id = await duplicateProgram(store, copyFrom, clean);
         const copied = await store.db.programs.get(id);
         if (copied) await updateProgram(store, copied, { daysPerWeek: days });
       } else {
-        await createProgram(store, { name: clean, kind, daysPerWeek: days });
+        await createProgram(store, {
+          name: clean,
+          daysPerWeek: days,
+          template: start === 'copy' ? 'empty' : start,
+        });
       }
       onOpenChange(false);
       onCreated();
@@ -164,6 +178,35 @@ function NewProgramSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="New program">
+      <fieldset className="flex min-w-0 flex-col gap-1.5">
+        <legend className="mb-2 text-xs font-extrabold tracking-wide text-muted uppercase">
+          Start from
+        </legend>
+        {choices.map((c) => {
+          const on = start === c.value;
+          return (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                setStart(c.value);
+                setDays(c.goal);
+              }}
+              className={cn(
+                'flex min-h-14 items-center gap-3 rounded-tile border px-3 py-2 text-left',
+                on ? 'border-ember bg-ember-soft' : 'border-line bg-surface',
+              )}
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-extrabold">{c.label}</span>
+                <span className="text-[13px] font-bold text-muted">{c.description}</span>
+              </span>
+              {on && <Icon icon={Tick02Icon} size={20} className="text-ember-ink" />}
+            </button>
+          );
+        })}
+      </fieldset>
       <TextField
         label="Name"
         value={name}
@@ -174,49 +217,22 @@ function NewProgramSheet({
         error={error}
         maxLength={80}
         autoComplete="off"
-        placeholder="e.g. 4-day upper / lower"
+        placeholder={
+          start === 'empty' ? 'e.g. Deload week' : choices.find((c) => c.value === start)?.label
+        }
       />
-      {copy === 'empty' && (
-        <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-xs font-extrabold tracking-wide text-muted uppercase">
-            Type
-          </legend>
-          <ChoiceChips
-            label="Type"
-            options={kindOptions}
-            value={kind}
-            onChange={(next) => {
-              setKind(next);
-              setDays(DEFAULT_DAYS[next]);
-            }}
-          />
-        </fieldset>
-      )}
       <div className="rounded-tile border border-line p-3">
         <Stepper
-          label="Workouts a week"
+          label="Weekly goal (workouts)"
           value={days}
           canDecrement={days > 1}
           canIncrement={days < 7}
           onStep={(by) => setDays((d) => d + by)}
         />
       </div>
-      {copyFrom && (
-        <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-2 text-xs font-extrabold tracking-wide text-muted uppercase">
-            Start from
-          </legend>
-          <ChoiceChips
-            label="Start from"
-            options={[
-              { value: 'copy', label: `Copy of ${copyFrom.name}` },
-              { value: 'empty', label: 'Empty' },
-            ]}
-            value={copy}
-            onChange={setCopy}
-          />
-        </fieldset>
-      )}
+      <p className="text-[13px] font-bold text-muted">
+        Templates reuse routines you already have with the same name, so Legs stays one routine.
+      </p>
       <Button size="lg" onClick={create} disabled={busy}>
         Create program
       </Button>
@@ -262,7 +278,7 @@ function EditProgramSheet({
   async function remove() {
     if (!program) return;
     const ok = window.confirm(
-      `Delete ${program.name} with all its routines? Workouts you've logged stay in your history.`,
+      `Delete ${program.name}? Its routines stay in your library, and logged workouts stay in your history.`,
     );
     if (!ok) return;
     await deleteProgram(store, program);
@@ -284,7 +300,7 @@ function EditProgramSheet({
       />
       <div className="rounded-tile border border-line p-3">
         <Stepper
-          label="Workouts a week"
+          label="Weekly goal (workouts)"
           value={days}
           canDecrement={days > 1}
           canIncrement={days < 7}

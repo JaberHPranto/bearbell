@@ -10,6 +10,8 @@ import type { WeekPlan } from './week';
 
 export type MissedPick = {
   routineId: string;
+  /** The missed day it comes from (to skip it). */
+  weekday: number;
   name: string;
   /** Days since it was last done; null when it isn't in the phone's history. */
   daysAgo: number | null;
@@ -18,12 +20,12 @@ export type MissedPick = {
 };
 
 export function missedDayPick(
-  plan: Pick<WeekPlan, 'routines' | 'today'>,
+  plan: Pick<WeekPlan, 'planned' | 'today'>,
   lastDone: ReadonlyMap<string, IsoDate>,
   today: IsoDate,
 ): MissedPick | null {
   if (plan.today.trainedToday) return null;
-  const missed = plan.routines.filter((r) => r.status === 'missed');
+  const missed = plan.planned.filter((d) => d.status === 'missed');
   if (missed.length === 0) return null;
 
   const planned = plan.today.planned;
@@ -48,6 +50,7 @@ export function missedDayPick(
   if (!top?.isMissed) return null;
   return {
     routineId: top.state.routine.id,
+    weekday: top.state.weekday,
     name: top.state.routine.name,
     daysAgo: top.daysAgo,
     plannedName: planned?.routine.name ?? null,

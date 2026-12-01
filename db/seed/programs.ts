@@ -20,6 +20,9 @@ export type SeedSlot = {
 
 export type SeedRoutine = { name: string; weekday: number | null; slots: SeedSlot[] };
 
+/** A routine without a day; templates place it (db/seed/templates.ts). */
+export type SeedWorkout = Omit<SeedRoutine, 'weekday'>;
+
 export const SEED_FIVE_DAY_SPLIT: { name: string; routines: SeedRoutine[] } = {
   name: '5-day split',
   routines: [
@@ -182,7 +185,7 @@ export const SEED_FIVE_DAY_SPLIT: { name: string; routines: SeedRoutine[] } = {
   ],
 };
 
-/** One-tap add-ons at the end of any workout. Lives in a hidden program that is never scheduled. */
+/** One-tap add-ons at the end of any workout: the routine marked `is_addon`, never planned on a day. */
 export const SEED_ADDONS: SeedRoutine = {
   name: 'Add-ons',
   weekday: null,

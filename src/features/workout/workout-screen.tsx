@@ -9,7 +9,6 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { newId } from '@/data/ids';
-import { usePrograms } from '@/data/programs';
 import { useSetups } from '@/data/setups';
 import { useStore } from '@/data/store-context';
 import { addOnExercises, useAddonChips, usePrevious } from '@/data/workouts';
@@ -40,7 +39,14 @@ import { useNow } from './use-now';
 import { useWakeLock } from './use-wake-lock';
 import { useWorkout } from './workout-store';
 
-export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
+export function WorkoutScreen({
+  draft,
+  openPicker = false,
+}: {
+  draft: WorkoutDraft;
+  /** Open the exercise picker on arrival (an empty workout from Start › Pick exercises). */
+  openPicker?: boolean;
+}) {
   const store = useStore();
   const navigate = useNavigate();
   const update = useWorkout((s) => s.update);
@@ -52,7 +58,7 @@ export function WorkoutScreen({ draft }: { draft: WorkoutDraft }) {
     draft.sessionId,
   );
   const setups = useSetups();
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState(() => openPicker && draft.exercises.length === 0);
   const [finishing, setFinishing] = useState(false);
 
   const inWorkout = useMemo(
@@ -162,7 +168,7 @@ function AddonChips({
 }) {
   const store = useStore();
   const update = useWorkout((s) => s.update);
-  const chips = useAddonChips(usePrograms()?.addons?.id);
+  const chips = useAddonChips();
   if (!chips || chips.length === 0) return null;
 
   return (

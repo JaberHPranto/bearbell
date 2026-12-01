@@ -22,6 +22,7 @@ import { Route as AppRoutinesRoutineIdRouteImport } from './routes/_app/routines
 import { Route as AppSessionsSessionIdRouteImport } from './routes/_app/sessions.$sessionId'
 import { Route as AppTabsPlanIndexRouteImport } from './routes/_app/_tabs/plan/index'
 import { Route as AppTabsPlanExercisesRouteImport } from './routes/_app/_tabs/plan/exercises'
+import { Route as AppTabsPlanRoutinesRouteImport } from './routes/_app/_tabs/plan/routines'
 import { Route as AppTabsProgressIndexRouteImport } from './routes/_app/_tabs/progress/index'
 import { Route as AppTabsProgressHistoryRouteImport } from './routes/_app/_tabs/progress/history'
 
@@ -88,6 +89,11 @@ const AppTabsPlanExercisesRoute = AppTabsPlanExercisesRouteImport.update({
   path: '/exercises',
   getParentRoute: () => AppTabsPlanRoute,
 } as any)
+const AppTabsPlanRoutinesRoute = AppTabsPlanRoutinesRouteImport.update({
+  id: '/routines',
+  path: '/routines',
+  getParentRoute: () => AppTabsPlanRoute,
+} as any)
 const AppTabsProgressIndexRoute = AppTabsProgressIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/plan/routines': typeof AppTabsPlanRoutinesRoute
   '/progress/history': typeof AppTabsProgressHistoryRoute
   '/plan/': typeof AppTabsPlanIndexRoute
   '/progress/': typeof AppTabsProgressIndexRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/plan/routines': typeof AppTabsPlanRoutinesRoute
   '/progress/history': typeof AppTabsProgressHistoryRoute
   '/plan': typeof AppTabsPlanIndexRoute
   '/progress': typeof AppTabsProgressIndexRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/_app/_tabs/': typeof AppTabsIndexRoute
   '/_app/_tabs/plan/exercises': typeof AppTabsPlanExercisesRoute
+  '/_app/_tabs/plan/routines': typeof AppTabsPlanRoutinesRoute
   '/_app/_tabs/progress/history': typeof AppTabsProgressHistoryRoute
   '/_app/_tabs/plan/': typeof AppTabsPlanIndexRoute
   '/_app/_tabs/progress/': typeof AppTabsProgressIndexRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/routines/$routineId'
     | '/sessions/$sessionId'
     | '/plan/exercises'
+    | '/plan/routines'
     | '/progress/history'
     | '/plan/'
     | '/progress/'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/routines/$routineId'
     | '/sessions/$sessionId'
     | '/plan/exercises'
+    | '/plan/routines'
     | '/progress/history'
     | '/plan'
     | '/progress'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/_app/sessions/$sessionId'
     | '/_app/_tabs/'
     | '/_app/_tabs/plan/exercises'
+    | '/_app/_tabs/plan/routines'
     | '/_app/_tabs/progress/history'
     | '/_app/_tabs/plan/'
     | '/_app/_tabs/progress/'
@@ -291,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTabsPlanExercisesRouteImport
       parentRoute: typeof AppTabsPlanRoute
     }
+    '/_app/_tabs/plan/routines': {
+      id: '/_app/_tabs/plan/routines'
+      path: '/routines'
+      fullPath: '/plan/routines'
+      preLoaderRoute: typeof AppTabsPlanRoutinesRouteImport
+      parentRoute: typeof AppTabsPlanRoute
+    }
     '/_app/_tabs/progress/': {
       id: '/_app/_tabs/progress/'
       path: '/'
@@ -310,11 +329,13 @@ declare module '@tanstack/react-router' {
 
 interface AppTabsPlanRouteChildren {
   AppTabsPlanExercisesRoute: typeof AppTabsPlanExercisesRoute
+  AppTabsPlanRoutinesRoute: typeof AppTabsPlanRoutinesRoute
   AppTabsPlanIndexRoute: typeof AppTabsPlanIndexRoute
 }
 
 const AppTabsPlanRouteChildren: AppTabsPlanRouteChildren = {
   AppTabsPlanExercisesRoute: AppTabsPlanExercisesRoute,
+  AppTabsPlanRoutinesRoute: AppTabsPlanRoutinesRoute,
   AppTabsPlanIndexRoute: AppTabsPlanIndexRoute,
 }
 

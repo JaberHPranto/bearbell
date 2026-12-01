@@ -1,9 +1,14 @@
 import { SEED_EXERCISES } from '@db/seed/exercises';
-import { SEED_ADDONS, SEED_FIVE_DAY_SPLIT, type SeedRoutine } from '@db/seed/programs';
+import { SEED_ADDONS, SEED_FIVE_DAY_SPLIT, type SeedWorkout } from '@db/seed/programs';
+import { PROGRAM_TEMPLATES } from '@db/seed/templates';
 import { describe, expect, it } from 'vitest';
 
 const byName = new Map(SEED_EXERCISES.map((e) => [e.name, e]));
-const routines: SeedRoutine[] = [...SEED_FIVE_DAY_SPLIT.routines, SEED_ADDONS];
+const routines: SeedWorkout[] = [
+  ...SEED_FIVE_DAY_SPLIT.routines,
+  SEED_ADDONS,
+  ...PROGRAM_TEMPLATES.flatMap((t) => t.days.map((d) => d.workout)),
+];
 
 describe('seed program', () => {
   it('uses only exercises that exist, once per slot, under the slot’s muscle', () => {
@@ -39,5 +44,20 @@ describe('seed program', () => {
 
   it('plans Monday to Friday, one routine a day', () => {
     expect(SEED_FIVE_DAY_SPLIT.routines.map((r) => r.weekday)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('templates place at most one routine a day, a routine name meaning one recipe', () => {
+    for (const t of PROGRAM_TEMPLATES) {
+      const days = t.days.map((d) => d.weekday);
+      expect(new Set(days).size, t.id).toBe(days.length);
+      expect(days.every((d) => d >= 1 && d <= 7)).toBe(true);
+      expect(t.goal).toBeGreaterThanOrEqual(1);
+      const byName = new Map<string, SeedWorkout>();
+      for (const { workout } of t.days) {
+        const seen = byName.get(workout.name);
+        if (seen) expect(seen, `${t.id}/${workout.name}`).toBe(workout);
+        byName.set(workout.name, workout);
+      }
+    }
   });
 });

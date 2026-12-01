@@ -12,23 +12,10 @@ export type ProgramLike = {
   deletedAt: string | null;
 };
 
-/** Workouts per week a new program of this kind starts with (editable). */
-export const DEFAULT_DAYS: Record<Exclude<ProgramKind, 'addons'>, number> = {
-  split: 5,
-  full_body: 3,
-  upper_lower: 4,
-};
-
-export const KIND_LABEL: Record<Exclude<ProgramKind, 'addons'>, string> = {
-  split: 'Split',
-  full_body: 'Full body',
-  upper_lower: 'Upper / lower',
-};
-
 const live = <P extends ProgramLike>(programs: readonly P[]) =>
   programs.filter((p) => p.deletedAt === null);
 
-/** Programs Pranto can pick from: live, not the hidden add-ons one, in saved order. */
+/** Programs Pranto can pick from: live, in saved order (old add-ons programs are left out). */
 export function listedPrograms<P extends ProgramLike>(programs: readonly P[]): P[] {
   return live(programs)
     .filter((p) => p.kind !== 'addons')
@@ -43,11 +30,6 @@ export function activeProgram<P extends ProgramLike>(programs: readonly P[]): P 
   return listedPrograms(programs)
     .filter((p) => p.isActive)
     .sort((a, b) => b.clientUpdatedAt.localeCompare(a.clientUpdatedAt))[0];
-}
-
-/** The hidden program that holds the add-on routine (shrugs, abs, forearms). */
-export function addonsProgram<P extends ProgramLike>(programs: readonly P[]): P | undefined {
-  return live(programs).find((p) => p.kind === 'addons');
 }
 
 /** Rows to save so `targetId` is the only active program (only the ones that change). */

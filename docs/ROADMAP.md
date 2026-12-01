@@ -75,15 +75,18 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 - [x] Weekly recap
 - [x] Settings › AI: per-feature switches, monthly budget, cost this month, recent failures (Profile › AI)
 
-## M6.5 · Plan rework (decided 1 Dec, not started)
+## M6.5 · Plan rework
 
-- [ ] Data: `program_days` table, routines without program or weekday, `is_addon`, week actions by weekday; migration of existing routines, add-ons and skips (+ SQL checks)
-- [ ] Domain `week` per day: a routine on two days, sessions fill days (own date, then earliest open), extras (+ tests)
-- [ ] Plan › Week: Mon–Sun always; tap a rest day to place a routine from the library (or make a new one); tap a planned day to edit, change or make it rest; planned days vs goal hint
-- [ ] Plan › Routines: the library with "used on" (program · day), duplicate, delete with a warning; add-ons explained
-- [ ] Program templates: Empty, 5-day split, Upper/Lower 4-day, Push/Pull/Legs, Full body 3-day (reuse routines with the same name)
-- [ ] Start as a bottom sheet: today's, missed, rest of the week, all routines; Pick exercises (opens the picker on an empty workout)
-- [ ] Update Today, missed-day helper, demo history, bootstrap seed, docs and the testing guide
+- [x] Data: `program_days` table, routines without program or weekday, `is_addon`, week actions by weekday; migration of existing routines, add-ons and skips (+ SQL checks)
+- [x] Domain `week` per day: a routine on two days, sessions fill days (own date, then earliest open), extras (+ tests)
+- [x] Plan › Week: Mon–Sun always; tap a rest day to place a routine from the library (or make a new one); tap a planned day to edit, change or make it rest; planned days vs goal hint
+- [x] Plan › Routines: the library with "used on" (program · day), duplicate, delete with a warning; add-ons explained
+- [x] Program templates: Empty, 5-day split, Upper/Lower 4-day, Push/Pull/Legs, Full body 3-day (reuse routines with the same name)
+- [x] Start as a bottom sheet: today's, missed, rest of the week, all routines; Pick exercises (opens the picker on an empty workout)
+- [x] Choose a focus (rules, no AI): pick muscles, neglected ones highlighted, counts per muscle; focus exercises swap within the muscle
+- [x] After a workout that didn't fill today's day: "Keep it for later / Skip it this week"
+- [x] Update Today, missed-day helper, demo history, bootstrap seed, docs and the testing guide
+- [ ] **Pranto:** `pnpm db:push` (three M6.5 migrations) before deploying the app; open it online once
 
 ## M7 · Polish
 
@@ -92,4 +95,4 @@ One milestone at a time. Details: [architecture](./architecture.md) · [requirem
 
 ## Later
 
-- [ ] Choose a focus · Ask Kuma
+- [ ] Ask Kuma

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { RoutineList } from '@/features/routines/routine-list';
+import { WeekScreen } from '@/features/plan/week-screen';
 
 export const Route = createFileRoute('/_app/_tabs/plan/')({
-  component: RoutineList,
+  component: WeekScreen,
 });

@@ -18,7 +18,7 @@ export { PROGRAM_KINDS };
 
 export const programKindEnum = pgEnum('program_kind', PROGRAM_KINDS);
 
-/** A training plan: its routines (see routines.ts) make up the week. One is active at a time. */
+/** A training plan: its week is the routines placed on days (program_days). One is active at a time. */
 export const programs = pgTable(
   'programs',
   {

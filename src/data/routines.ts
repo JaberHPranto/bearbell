@@ -4,7 +4,7 @@ import { move, nextPosition, ordered } from '@/domain/routines';
 import { newId } from './ids';
 import type { UserStore } from './store';
 import { useStore } from './store-context';
-import { removeOp } from './sync/local-writes';
+import { removeOp, saveOp } from './sync/local-writes';
 import type { RowOf } from './sync/tables';
 
 export type Routine = RowOf<'routines'>;
@@ -20,22 +20,69 @@ export type RoutineTree = {
   pools: Map<string, PoolItem[]>;
 };
 
-/** A program's live routines in list order, each with its slots (for the summary line). */
-export function useRoutines(programId: string | undefined): RoutineSummary[] | undefined {
+/** The routine library (not the add-on list) in list order, each with its slots. */
+export function useRoutineLibrary(): RoutineSummary[] | undefined {
   const { db } = useStore();
   return useLiveQuery(async () => {
-    if (!programId) return [];
-    const routines = await db.routines.where('programId').equals(programId).toArray();
-    const slots = await db.routineSlots
-      .where('routineId')
-      .anyOf(routines.map((r) => r.id))
-      .toArray();
-    const live = ordered(slots);
-    return ordered(routines).map((routine) => ({
+    const routines = ordered(await db.routines.toArray()).filter((r) => !r.isAddon);
+    const slots = ordered(
+      await db.routineSlots
+        .where('routineId')
+        .anyOf(routines.map((r) => r.id))
+        .toArray(),
+    );
+    return routines.map((routine) => ({
       routine,
-      slots: live.filter((s) => s.routineId === routine.id),
+      slots: slots.filter((s) => s.routineId === routine.id),
     }));
-  }, [db, programId]);
+  }, [db]);
+}
+
+/** The add-on list (shrugs, abs, forearms), if there is one. */
+export function useAddonRoutine(): RoutineSummary | null | undefined {
+  const { db } = useStore();
+  return useLiveQuery(async () => {
+    const routine = ordered(await db.routines.toArray()).find((r) => r.isAddon);
+    if (!routine) return null;
+    const slots = ordered(await db.routineSlots.where('routineId').equals(routine.id).toArray());
+    return { routine, slots };
+  }, [db]);
+}
+
+/** Where a routine is planned: program name and weekday, for each place it sits. */
+export type RoutineUse = {
+  programId: string;
+  programName: string;
+  weekday: number;
+  active: boolean;
+};
+
+export function useRoutineUsage(): Map<string, RoutineUse[]> | undefined {
+  const { db } = useStore();
+  return useLiveQuery(async () => {
+    const programs = new Map(
+      (await db.programs.toArray())
+        .filter((p) => p.deletedAt === null && p.kind !== 'addons')
+        .map((p) => [p.id, p]),
+    );
+    const usage = new Map<string, RoutineUse[]>();
+    const days = (await db.programDays.toArray())
+      .filter((d) => d.deletedAt === null && programs.has(d.programId))
+      .sort((a, b) => a.weekday - b.weekday);
+    for (const d of days) {
+      const program = programs.get(d.programId);
+      if (!program) continue;
+      const list = usage.get(d.routineId) ?? [];
+      list.push({
+        programId: program.id,
+        programName: program.name,
+        weekday: d.weekday,
+        active: program.isActive,
+      });
+      usage.set(d.routineId, list);
+    }
+    return usage;
+  }, [db]);
 }
 
 /** `null` once loaded if the routine doesn't exist (or was deleted); `undefined` while loading. */
@@ -58,38 +105,80 @@ export function useRoutineTree(routineId: string): RoutineTree | null | undefine
 
 // ── Routines ─────────────────────────────────────────────────────────────────────────────
 
-export async function createRoutine(
-  store: UserStore,
-  programId: string,
-  name: string,
-): Promise<string> {
+/** Adds a routine to the library (no day yet). */
+export async function createRoutine(store: UserStore, name: string): Promise<string> {
   const id = newId();
-  const existing = await store.db.routines.where('programId').equals(programId).toArray();
+  const existing = ordered(await store.db.routines.toArray());
   await store.save('routines', [
-    {
-      id,
-      programId,
-      name: name.trim(),
-      weekday: null,
-      position: nextPosition(ordered(existing)),
-      note: null,
-    },
+    { id, name: name.trim(), position: nextPosition(existing), note: null, isAddon: false },
   ]);
   return id;
 }
 
+/** A copy with its own slots and pools ("Chest B"), placed nowhere yet. */
+export async function duplicateRoutine(
+  store: UserStore,
+  tree: RoutineTree,
+  name: string,
+): Promise<string> {
+  const id = newId();
+  const existing = ordered(await store.db.routines.toArray());
+  const slotIds = new Map(tree.slots.map((s) => [s.id, newId()]));
+  await store.commit([
+    saveOp('routines', [
+      {
+        id,
+        name: name.trim(),
+        position: nextPosition(existing),
+        note: tree.routine.note,
+        isAddon: false,
+      },
+    ]),
+    saveOp(
+      'routineSlots',
+      tree.slots.map((s) => ({ ...pickSlot(s), id: slotIds.get(s.id) ?? newId(), routineId: id })),
+    ),
+    saveOp(
+      'slotPoolItems',
+      [...tree.pools.values()].flat().map((p) => ({
+        id: newId(),
+        slotId: slotIds.get(p.slotId) ?? p.slotId,
+        exerciseId: p.exerciseId,
+        isUsual: p.isUsual,
+        position: p.position,
+      })),
+    ),
+  ]);
+  return id;
+}
+
+const pickSlot = (s: RoutineSlot) => ({
+  muscle: s.muscle,
+  label: s.label,
+  minCount: s.minCount,
+  maxCount: s.maxCount,
+  position: s.position,
+});
+
 export function updateRoutine(
   store: UserStore,
   routine: Routine,
-  changes: Partial<Pick<Routine, 'name' | 'weekday' | 'note'>>,
+  changes: Partial<Pick<Routine, 'name' | 'note'>>,
 ): Promise<void> {
   return store.save('routines', [{ ...routine, ...changes }]);
 }
 
-/** Soft-deletes the routine with its slots and pools in one step. Past sessions keep their data. */
+/**
+ * Soft-deletes the routine with its slots and pools, and takes it off every program day it was
+ * on (those days become rest). Past sessions keep their data.
+ */
 export async function deleteRoutine(store: UserStore, tree: RoutineTree): Promise<void> {
   const poolIds = [...tree.pools.values()].flat().map((p) => p.id);
+  const days = (await store.db.programDays.where('routineId').equals(tree.routine.id).toArray())
+    .filter((d) => d.deletedAt === null)
+    .map((d) => d.id);
   await store.commit([
+    removeOp('programDays', days),
     removeOp('slotPoolItems', poolIds),
     removeOp(
       'routineSlots',

@@ -13,25 +13,23 @@ import { ownerPolicies, syncColumns } from './columns';
 import { exercises, muscleEnum } from './exercises';
 import { programs } from './programs';
 
-/** A workout template in a program, e.g. "Chest · Biceps · Side delts" on Mondays. */
+/**
+ * A workout in the library, e.g. "Chest · Biceps · Side delts". Programs place routines on days
+ * (program_days); a routine belongs to no program, so it can be reused across days and programs.
+ */
 export const routines = pgTable(
   'routines',
   {
     ...syncColumns,
-    programId: uuid('program_id')
-      .notNull()
-      .references(() => programs.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    /** ISO weekday 1–7 the routine is planned for; null = not tied to a day. */
-    weekday: smallint('weekday'),
     position: smallint('position').notNull().default(0),
     note: text('note'),
+    /** The add-on list (shrugs, abs, forearms): offered as one-tap extras in any workout. */
+    isAddon: boolean('is_addon').notNull().default(false),
   },
   (t) => [
     index('routines_pull_cursor').on(t.userId, t.updatedAt, t.id),
-    index('routines_program').on(t.programId),
     check('routines_name_length', sql`char_length(${t.name}) between 1 and 80`),
-    check('routines_weekday_range', sql`${t.weekday} is null or ${t.weekday} between 1 and 7`),
     ...ownerPolicies(),
   ],
 );
@@ -81,6 +79,34 @@ export const slotPoolItems = pgTable(
     uniqueIndex('slot_pool_items_unique_live')
       .on(t.slotId, t.exerciseId)
       .where(sql`${t.deletedAt} is null`),
+    ...ownerPolicies(),
+  ],
+);
+
+/**
+ * A program's week: which routine is planned on which weekday. A missing day is rest. One live
+ * row per program and weekday; the same routine can sit on several days and in several programs.
+ */
+export const programDays = pgTable(
+  'program_days',
+  {
+    ...syncColumns,
+    programId: uuid('program_id')
+      .notNull()
+      .references(() => programs.id, { onDelete: 'cascade' }),
+    /** ISO weekday 1 (Monday) to 7 (Sunday). */
+    weekday: smallint('weekday').notNull(),
+    routineId: uuid('routine_id')
+      .notNull()
+      .references(() => routines.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    index('program_days_pull_cursor').on(t.userId, t.updatedAt, t.id),
+    index('program_days_routine').on(t.routineId),
+    uniqueIndex('program_days_one_per_day')
+      .on(t.programId, t.weekday)
+      .where(sql`${t.deletedAt} is null`),
+    check('program_days_weekday_range', sql`${t.weekday} between 1 and 7`),
     ...ownerPolicies(),
   ],
 );

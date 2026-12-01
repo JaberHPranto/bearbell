@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeProgram,
-  addonsProgram,
   listedPrograms,
   type ProgramLike,
   recordedWeek,
@@ -25,7 +24,7 @@ const program = (id: string, over: Partial<ProgramLike> = {}): ProgramLike => ({
 const MONDAY = '2026-11-30' as IsoDate;
 
 describe('programs', () => {
-  it('lists live programs in order and hides the add-ons program', () => {
+  it('lists live programs in order and leaves out an old add-ons program', () => {
     const list = listedPrograms([
       program('b', { position: 1 }),
       program('a', { position: 0 }),
@@ -33,9 +32,6 @@ describe('programs', () => {
       program('addons', { kind: 'addons', daysPerWeek: 0 }),
     ]);
     expect(list.map((p) => p.id)).toEqual(['a', 'b']);
-    expect(addonsProgram([program('addons', { kind: 'addons', daysPerWeek: 0 })])?.id).toBe(
-      'addons',
-    );
   });
 
   it('takes the most recently changed when two are marked active', () => {

@@ -11,44 +11,49 @@ import {
 } from './time';
 
 /*
- * The flexible training week. Nothing about "missed" is stored: it follows from the plan, the
- * finished sessions and today's date, and a new week starts clean, so missed workouts expire on
- * their own at the end of the week. The only thing saved is an explicit skip (week_actions).
+ * The flexible training week. Nothing about "missed" is stored: it follows from the program's
+ * days, the finished sessions and today's date, and a new week starts clean, so missed days
+ * expire on their own at the end of the week. The only thing saved is an explicit skip of a day
+ * (week_actions).
  *
- *   Mon  Tue  Wed  Thu  Fri
- *   Chest Back Legs Arms Chest·Back      the plan
- *   ✓     ✓    ✗    →                    Wednesday's Legs was missed; today is Thursday
+ *   Mon   Tue  Wed  Thu    Fri
+ *   Upper Lower ·   Upper  Lower      the program's days (one routine per day, reusable)
+ *   ✓     ✗         →                 Tuesday's Lower was missed; today is Thursday
  *
- * On Thursday you may do Arms (planned), Legs (missed: "do Legs instead"), or skip Legs. Doing
- * Legs on Thursday leaves Arms unfinished; it becomes the missed one when Thursday ends.
+ * A session of a routine fills that routine's day: today's if it's planned today, otherwise
+ * its earliest open day this week (missed days come first, being earlier). Doing Lower on
+ * Thursday fills Tuesday and leaves Thursday's Upper to do. A session that fills no day (an
+ * empty workout, a focus, a routine not in the plan) is an extra: it still counts for the goal.
+ * A skipped day that gets done anyway counts as done.
  */
 
-export type PlannedRoutine = { id: string; name: string; weekday: number | null; position: number };
+/** A routine as the week needs it. */
+export type RoutineRef = { id: string; name: string };
 
-/** A finished session; `routineId` is null for an empty workout. */
+/** One of the program's days: a routine on a weekday. A weekday with none is rest. */
+export type PlannedDay = { weekday: Weekday; routine: RoutineRef };
+
+/** A finished session; `routineId` is null for an empty or focus workout. */
 export type FinishedSession = { routineId: string | null; trainingDate: string };
 
-export type RoutineStatus =
-  /** Finished this week, on any day. */
+export type DayStatus =
+  /** A session of its routine was finished this week, on this day or another. */
   | 'done'
   /** Skipped on purpose; not counted as missed. */
   | 'skipped'
-  /** Planned for an earlier day this week and not done. Still available until the week ends. */
+  /** An earlier day this week, not done. Still available until the week ends. */
   | 'missed'
-  /** Planned for today. */
   | 'today'
-  /** Planned for a later day this week. */
-  | 'upcoming'
-  /** Not tied to a weekday (an extra); available any day. */
-  | 'extra';
+  | 'upcoming';
 
-export type RoutineState = {
-  routine: PlannedRoutine;
-  status: RoutineStatus;
-  /** The date it was first finished this week. */
+/** A planned day this week and where it stands. */
+export type DayPlan = {
+  weekday: Weekday;
+  date: IsoDate;
+  routine: RoutineRef;
+  status: DayStatus;
+  /** The date of the session that filled it. */
   doneOn: IsoDate | null;
-  /** The date it was planned for in this week, if it has a weekday. */
-  plannedFor: IsoDate | null;
 };
 
 export type DayState =
@@ -60,7 +65,7 @@ export type DayState =
   | 'skipped'
   | 'today'
   | 'upcoming'
-  /** Nothing planned (weekends: home). */
+  /** Nothing planned. */
   | 'rest';
 
 export type WeekDay = {
@@ -68,140 +73,144 @@ export type WeekDay = {
   weekday: Weekday;
   isToday: boolean;
   state: DayState;
-  /** The routine planned for this day (the first, if several). */
-  planned: PlannedRoutine | null;
+  /** The day's plan, if a routine is placed on it. */
+  plan: DayPlan | null;
   sessions: number;
 };
 
 export type Option = {
-  state: RoutineState;
-  /** What choosing it means: instead of today's, early, or an extra. */
-  kind: 'missed' | 'early' | 'extra';
+  day: DayPlan;
+  /** What choosing it means: a missed day instead of today's, or a later day early. */
+  kind: 'missed' | 'early';
 };
 
 export type WeekPlan = {
   weekStart: IsoDate;
+  /** Monday to Sunday. */
   days: WeekDay[];
-  routines: RoutineState[];
+  /** The planned days, Monday first. */
+  planned: DayPlan[];
   /** Days with at least one finished session; any workout counts toward the goal. */
   trainedDays: number;
   goal: number;
   goalMet: boolean;
   today: {
-    /** Today's planned workout, if it's still to do. */
-    planned: RoutineState | null;
+    /** Today's planned day, if it's still to do. */
+    planned: DayPlan | null;
     trainedToday: boolean;
-    /** Everything else that can be done today: missed first, then later ones, then extras. */
+    /** Other planned days that can be done today: missed first, then later ones. */
     options: Option[];
   };
 };
 
 export type WeekInput = {
   today: IsoDate;
-  /** Routines of the program that applies to this week. */
-  routines: readonly PlannedRoutine[];
+  /** The program's days (at most one per weekday). */
+  days: readonly PlannedDay[];
   /** Finished sessions; those outside this week are ignored. */
   sessions: readonly FinishedSession[];
-  /** Routine ids skipped for this week. */
-  skipped: ReadonlySet<string>;
+  /** Weekdays skipped this week. */
+  skipped: ReadonlySet<number>;
   goal: number;
 };
 
-const byPlan = (a: PlannedRoutine, b: PlannedRoutine) =>
-  (a.weekday ?? 99) - (b.weekday ?? 99) || a.position - b.position || a.id.localeCompare(b.id);
+/** Which planned day each of this week's sessions fills (by weekday), in the order done. */
+export function fillDays(
+  days: readonly { weekday: number; date: IsoDate; routineId: string; skipped: boolean }[],
+  sessions: readonly FinishedSession[],
+): Map<number, IsoDate> {
+  const filled = new Map<number, IsoDate>();
+  const ordered = [...sessions].sort((a, b) => a.trainingDate.localeCompare(b.trainingDate));
+  for (const s of ordered) {
+    // Its own day first, then open days in order, then a skipped one (done anyway is done).
+    const open = days
+      .filter((d) => d.routineId === s.routineId && !filled.has(d.weekday))
+      .sort((a, b) => Number(a.skipped) - Number(b.skipped) || a.weekday - b.weekday);
+    const pick = open.find((d) => d.date === s.trainingDate) ?? open[0];
+    if (pick) filled.set(pick.weekday, s.trainingDate as IsoDate);
+  }
+  return filled;
+}
 
-export function planWeek({ today, routines, sessions, skipped, goal }: WeekInput): WeekPlan {
+export function planWeek({ today, days, sessions, skipped, goal }: WeekInput): WeekPlan {
   const start = weekStart(today);
   const dates = weekDates(today);
   const inWeek = new Set<string>(dates);
   const thisWeek = sessions.filter((s) => inWeek.has(s.trainingDate));
-  const todayWeekday = weekday(today);
 
-  const states: RoutineState[] = [...routines].sort(byPlan).map((routine) => {
-    const doneOn =
-      thisWeek
-        .filter((s) => s.routineId === routine.id)
-        .map((s) => s.trainingDate as IsoDate)
-        .sort()[0] ?? null;
-    const plannedFor =
-      routine.weekday === null ? null : (addDays(start, routine.weekday - 1) as IsoDate);
+  const placed = [...days]
+    .sort((a, b) => a.weekday - b.weekday)
+    .map((d) => ({
+      ...d,
+      date: addDays(start, d.weekday - 1),
+      routineId: d.routine.id,
+      skipped: skipped.has(d.weekday),
+    }));
+  const filled = fillDays(placed, thisWeek);
+
+  const planned: DayPlan[] = placed.map((d) => {
+    const doneOn = filled.get(d.weekday) ?? null;
     return {
-      routine,
+      weekday: d.weekday,
+      date: d.date,
+      routine: d.routine,
       doneOn,
-      plannedFor,
-      status: statusOf(routine, doneOn, skipped, todayWeekday),
+      status: doneOn
+        ? 'done'
+        : d.skipped
+          ? 'skipped'
+          : d.date < today
+            ? 'missed'
+            : d.date === today
+              ? 'today'
+              : 'upcoming',
     };
   });
 
-  const days: WeekDay[] = dates.map((date) => {
+  const calendar: WeekDay[] = dates.map((date) => {
     const dayWeekday = weekday(date);
-    const planned = states.find((s) => s.routine.weekday === dayWeekday);
+    const plan = planned.find((p) => p.weekday === dayWeekday) ?? null;
     const sessionsThatDay = thisWeek.filter((s) => s.trainingDate === date).length;
     return {
       date,
       weekday: dayWeekday,
       isToday: date === today,
-      planned: planned?.routine ?? null,
+      plan,
       sessions: sessionsThatDay,
-      state: dayState(date, today, sessionsThatDay, planned),
+      state: dayState(sessionsThatDay, plan),
     };
   });
 
   const trainedDays = new Set(thisWeek.map((s) => s.trainingDate)).size;
-  const todays = states.find((s) => s.status === 'today') ?? null;
-
   const options: Option[] = [
-    ...states
-      .filter((s) => s.status === 'missed')
-      .map((state) => ({ state, kind: 'missed' as const })),
-    ...states
-      .filter((s) => s.status === 'upcoming')
-      .map((state) => ({ state, kind: 'early' as const })),
-    ...states
-      .filter((s) => s.status === 'extra')
-      .map((state) => ({ state, kind: 'extra' as const })),
+    ...planned
+      .filter((d) => d.status === 'missed')
+      .map((day) => ({ day, kind: 'missed' as const })),
+    ...planned
+      .filter((d) => d.status === 'upcoming')
+      .map((day) => ({ day, kind: 'early' as const })),
   ];
 
   return {
     weekStart: start,
-    days,
-    routines: states,
+    days: calendar,
+    planned,
     trainedDays,
     goal,
     goalMet: trainedDays >= goal,
     today: {
-      planned: todays,
+      planned: planned.find((d) => d.status === 'today') ?? null,
       trainedToday: thisWeek.some((s) => s.trainingDate === today),
       options,
     },
   };
 }
 
-function statusOf(
-  routine: PlannedRoutine,
-  doneOn: IsoDate | null,
-  skipped: ReadonlySet<string>,
-  todayWeekday: Weekday,
-): RoutineStatus {
-  if (doneOn) return 'done';
-  if (skipped.has(routine.id)) return 'skipped';
-  if (routine.weekday === null) return 'extra';
-  if (routine.weekday < todayWeekday) return 'missed';
-  return routine.weekday === todayWeekday ? 'today' : 'upcoming';
-}
-
-function dayState(
-  date: IsoDate,
-  today: IsoDate,
-  sessions: number,
-  planned: RoutineState | undefined,
-): DayState {
+function dayState(sessions: number, plan: DayPlan | null): DayState {
   if (sessions > 0) return 'done';
-  if (!planned) return 'rest';
-  if (planned.status === 'done') return 'moved';
-  if (planned.status === 'skipped') return 'skipped';
-  if (date < today) return 'missed';
-  return date === today ? 'today' : 'upcoming';
+  if (!plan) return 'rest';
+  if (plan.status === 'done') return 'moved';
+  return plan.status;
 }
 
 // ── How long since each muscle group was trained ─────────────────────────────────────────

@@ -296,6 +296,24 @@ describe('swapping from the pool', () => {
     expect(swapExercise(started, ex(started, 0).id, 'incline', undefined, ids())).toBe(started);
   });
 
+  it('lets a focus exercise (no slot, not an add-on) swap too', () => {
+    const d = newDraft(
+      {
+        sessionId: 's',
+        routineId: null,
+        title: 'Chest focus',
+        startedAt: T0.toISOString(),
+        restSeconds: 120,
+        exercises: [{ exerciseId: 'bench', slotId: null, isAddon: false }],
+      },
+      ids(),
+    );
+    expect(canSwap(ex(d, 0))).toBe(true);
+    expect(ex(swapExercise(d, ex(d, 0).id, 'incline', undefined, ids()), 0).exerciseId).toBe(
+      'incline',
+    );
+  });
+
   it('is written to the finished rows', () => {
     const d = draftWith();
     const swapped = tick(swapExercise(d, ex(d, 0).id, 'incline', undefined, ids()), 0);
