@@ -6,7 +6,7 @@
 <p align="center">
   <img alt="Install from your browser" src="https://img.shields.io/badge/install-from%20your%20browser-F2701F?style=flat-square&labelColor=2e211b">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-2E9E70?style=flat-square&labelColor=2e211b">
-  <img alt="Made for Mobile first" src="https://img.shields.io/badge/made%20for-Android-3ECF8E?style=flat-square&labelColor=2e211b">
+  <img alt="Mobile first" src="https://img.shields.io/badge/mobile-first-3ECF8E?style=flat-square&labelColor=2e211b">
   <img alt="AI optional" src="https://img.shields.io/badge/AI-optional-A8430A?style=flat-square&labelColor=2e211b">
   <img alt="Built with React and Supabase" src="https://img.shields.io/badge/built%20with-React%20%2B%20Supabase-7A6659?style=flat-square&labelColor=2e211b">
   <img alt="Self-host on free tiers" src="https://img.shields.io/badge/self--host-free%20tiers-F6B524?style=flat-square&labelColor=2e211b">
