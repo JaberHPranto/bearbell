@@ -85,7 +85,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 3. **Awards.** Profile › Awards lists medals (7 ladders) and Kuma badges with progress; earning one (a workout, food answer, weigh-in, machine setup) shows on the finished screen, or as a toast if earned outside a workout.
 4. **Kuma moods.** Today's Kuma changes with context (motivated, worried when a streak is at risk, tired, celebrating, sleeping, sad). Confetti on the finished screen.
 5. **Reminders 📱.** Profile › Reminders › Turn on: permission prompt, then a test of the training-day reminder at the set time, a streak alert when a streak is at risk, and the morning food question. A day already trained gets no reminder. Tapping a notification opens the app. Turn a switch off: that one stops.
-6. **Server side.** In the SQL editor: `select * from cron.job_run_details order by start_time desc limit 5;` shows recent successful runs; `select * from push_log order by created_at desc limit 5;` shows what was sent, once per user, kind and day.
+6. **Server side.** In the SQL editor: `select * from cron.job_run_details order by start_time desc limit 5;` shows recent successful runs; `select * from push_log order by sent_at desc limit 5;` shows what was sent, once per user, kind and day.
 
 ## M6 · AI phase 1
 

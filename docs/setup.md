@@ -1,6 +1,6 @@
 # Setup guide
 
-How to get Bearbell running on a computer, check the code, change the database and deploy. Product and design decisions live in [requirements](./requirements.md) and [architecture](./architecture.md); how to test the app by hand is in [testing](./testing.md).
+How to get Bearbell running on a computer, check the code, change the database and deploy. Product and design decisions live in [requirements](./requirements.md) and [architecture](./architecture.md); how to test the app by hand is in [testing](./testing.md); the full production walkthrough is in [production](./production.md).
 
 ## 1. What you need
 
