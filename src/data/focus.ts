@@ -7,6 +7,7 @@ import {
   type FocusPick,
   focusCount,
   focusTitle,
+  rankFocus,
 } from '@/domain/focus';
 import { ordered } from '@/domain/routines';
 import { type IsoDate, trainingDate } from '@/domain/time';
@@ -66,13 +67,20 @@ export function useFocusData(): FocusData | undefined {
   }, [db]);
 }
 
-/** Builds the workout for a focus: exercises per muscle, each shaped like last time. */
-export async function planFocus(
-  store: UserStore,
+export type FocusOptions = {
+  muscle: Muscle;
+  /** Every exercise for the muscle, best first. */
+  options: FocusCandidate[];
+  /** The ones ticked to start with (the muscle's count). */
+  suggested: string[];
+};
+
+/** For the review step: each picked muscle's exercises, ranked, with suggestions. */
+export async function loadFocusOptions(
+  store: Pick<UserStore, 'db'>,
   picks: readonly FocusPick[],
-  labels: readonly string[],
   today: IsoDate = trainingDate(new Date()),
-): Promise<WorkoutPlan> {
+): Promise<FocusOptions[]> {
   const { db } = store;
   const muscles = new Set(picks.map((p) => p.muscle));
   const exercises = (await db.exercises.toArray()).filter(
@@ -94,10 +102,25 @@ export async function planFocus(
       lastDone: (previous.get(e.id)?.trainingDate as IsoDate | undefined) ?? null,
     };
   });
+  const suggested = buildFocus(picks, candidates, today);
+  return picks.map(({ muscle }) => ({
+    muscle,
+    options: rankFocus(muscle, candidates, today),
+    suggested: suggested.filter((s) => s.muscle === muscle).map((s) => s.exerciseId),
+  }));
+}
+
+/** The workout for a focus from the exercises ticked, each shaped like last time. */
+export async function planFromExercises(
+  store: Pick<UserStore, 'db'>,
+  exerciseIds: readonly string[],
+  labels: readonly string[],
+): Promise<WorkoutPlan> {
+  const previous = await loadPrevious(store.db, exerciseIds);
   return {
     title: focusTitle(labels),
     routineId: null,
-    exercises: buildFocus(picks, candidates, today).map(({ exerciseId }) => ({
+    exercises: exerciseIds.map((exerciseId) => ({
       exerciseId,
       slotId: null,
       isAddon: false,

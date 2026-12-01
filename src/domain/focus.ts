@@ -2,8 +2,8 @@ import type { Muscle } from '@shared/vocab.ts';
 import { daysBetween, type IsoDate } from './time';
 
 /*
- * "Choose a focus": pick muscles (say Chest, Triceps, Abs) and get a workout built from your own
- * setup, no AI. For each muscle: exercises from your routines' pools first (usual picks before
+ * "Choose a focus": pick muscles (say Chest, Triceps, Abs), then the exercises for each from a
+ * ranked list with suggestions pre-ticked. Built from your own setup, no AI. For each muscle: exercises from your routines' pools first (usual picks before
  * the rest), then the rest of the library; within each group the one left alone longest first.
  * A focus workout belongs to no routine: it counts toward the goal and fills no planned day.
  */
@@ -52,7 +52,19 @@ function rank(a: FocusCandidate, b: FocusCandidate, today: IsoDate): number {
   );
 }
 
-/** The exercises for a focus, muscle by muscle in the order picked, each exercise once. */
+/** Every option for one muscle, best first (what the review step lists). */
+export function rankFocus(
+  muscle: Muscle,
+  candidates: readonly FocusCandidate[],
+  today: IsoDate,
+): FocusCandidate[] {
+  return candidates.filter((c) => c.muscle === muscle).sort((a, b) => rank(a, b, today));
+}
+
+/**
+ * The suggested exercises for a focus (pre-ticked in the review step), muscle by muscle in the
+ * order picked, each exercise once.
+ */
 export function buildFocus(
   picks: readonly FocusPick[],
   candidates: readonly FocusCandidate[],
@@ -60,9 +72,8 @@ export function buildFocus(
 ): { exerciseId: string; muscle: Muscle }[] {
   const taken = new Set<string>();
   return picks.flatMap(({ muscle, count }) =>
-    candidates
-      .filter((c) => c.muscle === muscle && !taken.has(c.exerciseId))
-      .sort((a, b) => rank(a, b, today))
+    rankFocus(muscle, candidates, today)
+      .filter((c) => !taken.has(c.exerciseId))
       .slice(0, count)
       .map((c) => {
         taken.add(c.exerciseId);

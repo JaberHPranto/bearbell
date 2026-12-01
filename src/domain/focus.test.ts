@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFocus, daysSinceByMuscle, type FocusCandidate, focusCount } from './focus';
+import { buildFocus, daysSinceByMuscle, type FocusCandidate, focusCount, rankFocus } from './focus';
 import { isoDate } from './time';
 
 const today = isoDate('2026-12-04');
@@ -53,6 +53,15 @@ describe('buildFocus', () => {
       today,
     );
     expect(picked.map((p) => p.exerciseId)).toEqual(['pushdown', 'skull', 'crunch', 'incline']);
+  });
+
+  it('lists every option for a muscle, best first, for the review step', () => {
+    expect(rankFocus('chest', candidates, today).map((c) => c.exerciseId)).toEqual([
+      'incline',
+      'bench',
+      'cable-fly',
+      'pec-deck',
+    ]);
   });
 
   it('gives fewer when there aren’t enough exercises, never one twice', () => {

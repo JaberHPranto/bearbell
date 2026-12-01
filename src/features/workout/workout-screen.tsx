@@ -6,7 +6,8 @@ import {
   Time04Icon,
 } from '@hugeicons/core-free-icons';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { newId } from '@/data/ids';
 import { useSetups } from '@/data/setups';
@@ -35,6 +36,7 @@ import { MUSCLE_LABEL } from '../exercises/labels';
 import { primeAudio } from './alerts';
 import { ExerciseBlock } from './exercise-block';
 import { QuickLog } from './quick-log';
+import { ReadyCountdown } from './ready-countdown';
 import { useNow } from './use-now';
 import { useWakeLock } from './use-wake-lock';
 import { useWorkout } from './workout-store';
@@ -58,7 +60,11 @@ export function WorkoutScreen({
     draft.sessionId,
   );
   const setups = useSetups();
-  const [picking, setPicking] = useState(() => openPicker && draft.exercises.length === 0);
+  const countingDown = useWorkout((s) => s.countingDown);
+  const beginNow = useWorkout((s) => s.beginNow);
+  const [picking, setPicking] = useState(
+    () => openPicker && draft.exercises.length === 0 && !countingDown,
+  );
   const [finishing, setFinishing] = useState(false);
 
   const inWorkout = useMemo(
@@ -67,6 +73,12 @@ export function WorkoutScreen({
   );
 
   useWakeLock(true);
+
+  // Pick exercises: the picker opens once the countdown is over.
+  const empty = draft.exercises.length === 0;
+  useEffect(() => {
+    if (!countingDown && openPicker && empty) setPicking(true);
+  }, [countingDown, openPicker, empty]);
 
   async function throwAway() {
     const { doneSets } = summarise(draft);
@@ -152,6 +164,18 @@ export function WorkoutScreen({
         }}
       />
       <FinishSheet draft={draft} open={finishing} onOpenChange={setFinishing} />
+      <AnimatePresence>
+        {countingDown && (
+          <ReadyCountdown
+            title={draft.title}
+            onGo={beginNow}
+            onCancel={async () => {
+              await discard();
+              await navigate({ to: '/' });
+            }}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 }

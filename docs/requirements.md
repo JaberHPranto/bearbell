@@ -78,6 +78,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 ### Workout logging
 
 - Start from a routine, an empty workout, or a focus (see AI)
+- Every start shows a 5-second "get ready" countdown with Kuma (skippable with "Start now"); the workout's time starts when it ends
 - Last session's sets prefilled, with a "Previous" column
 - Warm-up sets
 - Add and reorder exercises
@@ -220,7 +221,7 @@ Bottom tab bar with 5 items, plus a settings icon in the top bar.
 4. **Weekly recap:** Saturday morning; workouts, PRs, daily log and food, plus one tip. Generated once and cached.
 
 **Phase 2**
-5. **Choose a focus:** _built in M6.5 as plain rules, no model call._ Pick one or more muscles (neglected ones highlighted); the workout is built from your pools, then the library, the longest-waiting exercises first. Counts toward the goal, fills no planned day.
+5. **Choose a focus:** _built in M6.5 as plain rules, no model call._ Tap muscles on a body map (neglected ones highlighted), then pick the exercises for each from a list with suggestions pre-ticked (your pools first, then the library, the longest-waiting first). Counts toward the goal, fills no planned day.
 6. **Ask Kuma:** questions about his own history ("what did I bench in October?").
 
 **Rule-based, no AI:** next-set weight suggestions, plateau detection, muscle recovery, streaks and goals. AI only writes the friendly sentence explaining a rule's result.

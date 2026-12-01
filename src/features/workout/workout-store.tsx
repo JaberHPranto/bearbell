@@ -33,7 +33,11 @@ type WorkoutState = {
   draft: WorkoutDraft | null;
   /** Shown on the "saved" screen right after finishing. */
   justFinished: FinishedInfo | null;
+  /** True right after starting, while the 5-second "ready" countdown shows (not persisted). */
+  countingDown: boolean;
   start(plan: WorkoutPlan): Promise<void>;
+  /** Ends the countdown; the workout's clock starts now, not when Start was tapped. */
+  beginNow(): void;
   /** Every edit goes through here as a pure domain function; the result is persisted. */
   update(fn: (draft: WorkoutDraft) => WorkoutDraft): void;
   discard(): Promise<void>;
@@ -58,6 +62,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
     status: 'loading',
     draft: null,
     justFinished: null,
+    countingDown: false,
 
     async start(plan) {
       const restSeconds = await restDefaultSeconds(store);
@@ -72,7 +77,15 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
         },
         newId,
       );
-      set({ draft, justFinished: null });
+      set({ draft, justFinished: null, countingDown: true });
+    },
+
+    beginNow() {
+      const draft = get().draft;
+      set({
+        countingDown: false,
+        draft: draft ? { ...draft, startedAt: new Date().toISOString() } : null,
+      });
     },
 
     update(fn) {
@@ -81,7 +94,7 @@ function createWorkoutStore(store: UserStore): StoreApi<WorkoutState> {
     },
 
     async discard() {
-      set({ draft: null });
+      set({ draft: null, countingDown: false });
       await chain;
     },
 
