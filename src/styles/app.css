@@ -144,6 +144,23 @@
   animation: none;
 }
 
+/* Sub-page switches (Stats | History): the content gets its own layer and slides; the tabs get
+   one too, showing only the live page, where the highlight slides (motion). */
+html:active-view-transition-type(sub-next, sub-prev) .vt-section-body {
+  view-transition-name: section-body;
+}
+html:active-view-transition-type(sub-next, sub-prev) .vt-section-tabs {
+  view-transition-name: section-tabs;
+}
+::view-transition-old(section-tabs) {
+  display: none;
+}
+::view-transition-new(section-tabs),
+::view-transition-group(section-tabs),
+::view-transition-group(section-body) {
+  animation: none;
+}
+
 /* Only when the phone allows motion; otherwise pages switch at once. */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root),
@@ -177,6 +194,22 @@
   }
   html:active-view-transition-type(pop)::view-transition-new(root) {
     animation-name: vt-return;
+  }
+  html:active-view-transition-type(sub-next, sub-prev)::view-transition-old(root),
+  html:active-view-transition-type(sub-next, sub-prev)::view-transition-new(root) {
+    animation: none;
+  }
+  html:active-view-transition-type(sub-next)::view-transition-old(section-body) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both vt-out-left;
+  }
+  html:active-view-transition-type(sub-next)::view-transition-new(section-body) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both vt-in-right;
+  }
+  html:active-view-transition-type(sub-prev)::view-transition-old(section-body) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both vt-out-right;
+  }
+  html:active-view-transition-type(sub-prev)::view-transition-new(section-body) {
+    animation: 260ms cubic-bezier(0.22, 1, 0.36, 1) both vt-in-left;
   }
   html:active-view-transition-type(fade)::view-transition-old(root) {
     animation-name: vt-fade-out;

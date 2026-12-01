@@ -7,7 +7,14 @@ import type { ParsedLocation } from '@tanstack/react-router';
  */
 const TABS = ['', 'progress', 'plan', 'profile'];
 
+/** Sub-pages of a tab, in the order of their segmented tabs. */
+const SUBPAGES: Record<string, string[]> = {
+  progress: ['', 'history'],
+  plan: ['', 'routines', 'exercises'],
+};
+
 const section = (path: string) => path.split('/')[1] ?? '';
+const subIndex = (path: string) => SUBPAGES[section(path)]?.indexOf(path.split('/')[2] ?? '') ?? -1;
 const tabIndex = (path: string) => TABS.indexOf(section(path));
 
 export function transitionTypes({
@@ -24,7 +31,13 @@ export function transitionTypes({
   const a = tabIndex(from);
   const b = tabIndex(to);
   if (a >= 0 && b >= 0) {
-    if (a === b) return ['fade']; // a sub-page of the same tab, e.g. Progress › History
+    if (a === b) {
+      // Progress › Stats to History: only the content slides; title and tabs stay put.
+      const x = subIndex(from);
+      const y = subIndex(to);
+      if (x >= 0 && y >= 0 && x !== y) return [y > x ? 'sub-next' : 'sub-prev'];
+      return ['fade'];
+    }
     return [b > a ? 'tab-next' : 'tab-prev'];
   }
   if (a >= 0 || to.split('/').length > from.split('/').length) return ['push'];

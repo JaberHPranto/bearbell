@@ -24,7 +24,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 5. **Update prompt.** Deploy a new build with the app open: an update prompt appears, and accepting it reloads into the new version.
 6. **Ping.** On Profile, press "Ping" in Diagnostics: the `hello` function answers.
 7. **Theme.** Profile › Appearance: System, Light and Dark switch at once and survive a reload; System follows the phone. Text on ember buttons stays dark ink in both themes.
-8. **Motion.** Tabs slide left or right in tab-bar order while the tab bar stays still; Start, a past workout or Awards push in from the right and slide back out on Back (Chrome; other browsers just switch). Today's cards rise in order, the tab pill slides, folders lift their sticker on tap, heatmap cells pop in. With the phone's "remove animations" on, movement is replaced by fades.
+8. **Motion.** Sub-tabs (Stats | History, Week | Routines | Exercises): the white highlight slides to the tapped tab and only the content below slides, left or right. Tabs slide left or right in tab-bar order while the tab bar stays still; Start, a past workout or Awards push in from the right and slide back out on Back (Chrome; other browsers just switch). Today's cards rise in order, the tab pill slides, folders lift their sticker on tap, heatmap cells pop in. With the phone's "remove animations" on, movement is replaced by fades.
 
 ## M1 · Log a workout
 
@@ -58,7 +58,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 5. **Templates.** Switch › New program › Push / Pull / Legs: Push and Pull are created, Legs is your existing Legs (no copy). Full body puts one routine on Mon, Wed, Fri. Empty gives seven rest days.
 6. **Start sheet.** The centre button opens a sheet over the page: Today (ember), Missed · day with Skip, Planned · day, then "All routines (n)" folded. With a workout running the button resumes it.
 7. **Pick exercises.** Opens an empty workout with the exercise picker already open.
-8. **Choose a focus.** Pick Chest, Triceps, Abs: chips show days since trained, neglected ones highlighted; steppers set exercises each (1–4). Start: the workout is titled "Chest · Triceps · Abs focus" with your pool's usual picks first. Swap on one of them lists other exercises for that muscle.
+8. **Choose a focus.** A front and back body: tap Chest, Triceps (back), Abs. Tapping either side selects the muscle; due muscles (5+ days or never) are tinted, picked ones are ember. Each pick appears below with days since trained, − n + (1–4) and ×. Start: the workout is titled "Chest · Triceps · Abs focus" with your pool's usual picks first. Swap on one of them lists other exercises for that muscle.
 9. **Keep or skip.** On a day with something planned, finish a focus (or another routine): the finished screen asks "X was planned today. Keep it for later / Skip it this week". Skip shows it under "Skipped" on Today.
 10. **Migration (once, on the real account).** After `pnpm db:push` and updating the app: your week looks the same as before, skips this week are kept, the Add-ons list is still offered in workouts, and history is unchanged.
 

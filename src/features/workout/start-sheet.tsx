@@ -1,4 +1,12 @@
-import { ArrowDown01Icon, PlayIcon, Target02Icon, TaskAdd01Icon } from '@hugeicons/core-free-icons';
+import {
+  ArrowDown01Icon,
+  Cancel01Icon,
+  MinusSignIcon,
+  PlayIcon,
+  PlusSignIcon,
+  Target02Icon,
+  TaskAdd01Icon,
+} from '@hugeicons/core-free-icons';
 import type { Muscle } from '@shared/vocab.ts';
 import { AnimatePresence, motion } from 'motion/react';
 import { useMemo, useState } from 'react';
@@ -6,7 +14,6 @@ import { planFocus, useFocusData } from '@/data/focus';
 import { type RoutineSummary, useRoutineLibrary } from '@/data/routines';
 import { useStore } from '@/data/store-context';
 import { skipDay, useWeek } from '@/data/week';
-import { MUSCLE_GROUPS } from '@/domain/exercises';
 import { NEGLECTED_DAYS } from '@/domain/focus';
 import { WEEKDAY_SHORT } from '@/domain/routines';
 import { Button } from '@/ui/button';
@@ -14,9 +21,9 @@ import { cn } from '@/ui/cn';
 import { Icon, type IconSvgElement } from '@/ui/icon';
 import { riseItem, spring, staggerList } from '@/ui/motion';
 import { Sheet } from '@/ui/sheet';
-import { Stepper } from '@/ui/stepper';
-import { GROUP_LABEL, MUSCLE_LABEL } from '../exercises/labels';
+import { MUSCLE_LABEL } from '../exercises/labels';
 import { slotLine } from '../routines/routine-row';
+import { BodyMap, type MuscleState } from './body-map';
 import { useStartWorkout } from './use-start-routine';
 
 /** The centre button: a sheet over whatever page you're on. */
@@ -294,9 +301,13 @@ function OtherChoice({
 // ── Choose a focus ───────────────────────────────────────────────────────────────────────
 
 const sinceText = (days: number | null) =>
-  days === null ? 'not yet' : days === 0 ? 'today' : `${days}d`;
+  days === null
+    ? 'not trained yet'
+    : days === 0
+      ? 'trained today'
+      : `${days} day${days === 1 ? '' : 's'} ago`;
 
-/** Pick muscles (several), adjust how many exercises each, and start. */
+/** Tap muscles on the body (several), adjust how many exercises each, and start. */
 function FocusSheet({
   open,
   onOpenChange,
@@ -318,6 +329,12 @@ function FocusSheet({
   const toggle = (m: Muscle) =>
     setChosen((list) => (list.includes(m) ? list.filter((x) => x !== m) : [...list, m]));
   const total = chosen.reduce((n, m) => n + countOf(m), 0);
+  const stateOf = (m: Muscle): MuscleState => {
+    const known = info.get(m);
+    if (!known) return 'unavailable';
+    if (chosen.includes(m)) return 'selected';
+    return known.daysSince === null || known.daysSince >= NEGLECTED_DAYS ? 'neglected' : 'idle';
+  };
 
   return (
     <Sheet
@@ -330,77 +347,61 @@ function FocusSheet({
         }
       }}
       title="Choose a focus"
-      description={`Pick one or more muscles. Highlighted ones haven't been trained for ${NEGLECTED_DAYS}+ days.`}
+      description="Tap the muscles to train. Bearbell builds the workout from your exercises."
     >
       <div className="flex flex-col gap-3">
-        {(Object.keys(MUSCLE_GROUPS) as (keyof typeof MUSCLE_GROUPS)[]).map((group) => {
-          const muscles = (MUSCLE_GROUPS[group] as readonly Muscle[]).filter((m) => info.has(m));
-          if (!muscles.length) return null;
-          return (
-            <fieldset key={group} className="flex min-w-0 flex-col gap-1.5">
-              <legend className="mb-1 px-1 text-xs font-extrabold tracking-wide text-muted uppercase">
-                {GROUP_LABEL[group]}
-              </legend>
-              <div className="flex flex-wrap gap-1.5">
-                {muscles.map((m) => {
-                  const on = chosen.includes(m);
-                  const days = info.get(m)?.daysSince ?? null;
-                  const neglected = days === null || days >= NEGLECTED_DAYS;
-                  return (
-                    <motion.button
-                      key={m}
-                      type="button"
-                      aria-pressed={on}
-                      whileTap={{ scale: 0.92 }}
-                      transition={spring.snappy}
-                      onClick={() => toggle(m)}
-                      className={cn(
-                        'flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-extrabold',
-                        on
-                          ? 'border-ember bg-ember text-[#2e211b]'
-                          : neglected
-                            ? 'border-ember/50 bg-ember-soft text-ember-ink'
-                            : 'border-line bg-surface text-ink',
-                      )}
-                    >
-                      {MUSCLE_LABEL[m]}
-                      <span
-                        className={cn('text-[11px] font-bold', on ? 'opacity-70' : 'opacity-60')}
-                      >
-                        {sinceText(days)}
-                      </span>
-                    </motion.button>
-                  );
-                })}
-              </div>
-            </fieldset>
-          );
-        })}
+        <BodyMap stateOf={stateOf} onToggle={toggle} />
+        <div
+          aria-hidden
+          className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] font-bold text-muted"
+        >
+          <Legend className="bg-ember">Picked</Legend>
+          <Legend className="border border-ember/60 bg-ember-soft">
+            {`Due (${NEGLECTED_DAYS}+ days)`}
+          </Legend>
+          <Legend className="bg-[color-mix(in_oklab,var(--line)_70%,var(--muted))]">
+            Trained recently
+          </Legend>
+        </div>
 
-        <AnimatePresence initial={false}>
-          {chosen.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className="flex flex-col gap-2 rounded-tile border border-line p-3"
-            >
-              <span className="text-xs font-extrabold tracking-wide text-muted uppercase">
-                Exercises each
-              </span>
-              {chosen.map((m) => (
-                <Stepper
-                  key={m}
+        <motion.ul layout className="flex flex-col gap-1.5">
+          <AnimatePresence initial={false}>
+            {chosen.map((m) => (
+              <motion.li
+                key={m}
+                layout
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={spring.soft}
+                className="flex items-center gap-2 rounded-tile bg-sub py-1.5 pr-1.5 pl-3"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-extrabold">{MUSCLE_LABEL[m]}</span>
+                  <span className="text-xs font-bold text-muted">
+                    {sinceText(info.get(m)?.daysSince ?? null)}
+                  </span>
+                </span>
+                <CountStepper
                   label={MUSCLE_LABEL[m]}
                   value={countOf(m)}
-                  canDecrement={countOf(m) > 1}
-                  canIncrement={countOf(m) < 4}
-                  onStep={(by) => setCounts((c) => ({ ...c, [m]: countOf(m) + by }))}
+                  onChange={(n) => setCounts((c) => ({ ...c, [m]: n }))}
                 />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+                <button
+                  type="button"
+                  aria-label={`Remove ${MUSCLE_LABEL[m]}`}
+                  onClick={() => toggle(m)}
+                  className="flex size-11 items-center justify-center rounded-xl text-muted active:bg-surface"
+                >
+                  <Icon icon={Cancel01Icon} size={18} />
+                </button>
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </motion.ul>
+        {chosen.length === 0 && (
+          <p className="text-center text-sm font-bold text-muted">Nothing picked yet.</p>
+        )}
 
         <Button
           size="lg"
@@ -416,5 +417,60 @@ function FocusSheet({
         </Button>
       </div>
     </Sheet>
+  );
+}
+
+function Legend({ className, children }: { className: string; children: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={cn('size-3 rounded-full', className)} />
+      {children}
+    </span>
+  );
+}
+
+/** − n + for exercises per muscle (1–4), sized for a row. */
+function CountStepper({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const button =
+    'flex size-11 items-center justify-center rounded-xl bg-surface text-ink active:scale-95 disabled:opacity-35';
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        aria-label={`Fewer ${label} exercises`}
+        disabled={value <= 1}
+        onClick={() => onChange(value - 1)}
+        className={button}
+      >
+        <Icon icon={MinusSignIcon} size={16} strokeWidth={2.4} />
+      </button>
+      <motion.span
+        key={value}
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={spring.snappy}
+        aria-live="polite"
+        className="w-6 text-center font-display text-lg font-bold tabular-nums"
+      >
+        {value}
+      </motion.span>
+      <button
+        type="button"
+        aria-label={`More ${label} exercises`}
+        disabled={value >= 4}
+        onClick={() => onChange(value + 1)}
+        className={button}
+      >
+        <Icon icon={PlusSignIcon} size={16} strokeWidth={2.4} />
+      </button>
+    </div>
   );
 }

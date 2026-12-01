@@ -196,6 +196,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 - Defaults chosen: the weekly goal stays manual (a hint shows when it differs from the planned days); a routine can sit on several days of one program, at most one routine per day; programs no longer have unscheduled "extras" (anything off-plan starts from the Start sheet and still counts).
 - A skipped day that you do anyway counts as done.
 - Skips are per weekday, not per program: skipping Wednesday then switching program mid-week skips the new program's Wednesday too.
+- The focus body map is hand-drawn SVG (src/features/workout/body-map.tsx): side delts and forearms are on the front figure, traps on the back. Each muscle is focusable and has a label; the figure's shapes are under the 44 px target for small muscles (forearms, side delts), tap the list below to remove.
 - Choose a focus ranks by pool membership, then usual picks, then time since last done; with no history every muscle shows as "not yet" and highlighted. Counts are 1–4 per muscle.
 - Routines created by the migration and templates share ids across programs, so editing "Legs" in one program changes it in every program that uses it (Duplicate makes a separate one).
 
