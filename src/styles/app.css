@@ -106,6 +106,36 @@
     outline: 3px solid var(--ember);
     outline-offset: 2px;
   }
+
+  /* Scrollbars: thin, warm and quiet on a clear track; ember while the pointer is over a
+     scrolling box (sheets, lists), never for the page itself.
+     Chrome and Firefox use the standard properties; older WebKit falls back to the rules below. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted) 40%, transparent) transparent;
+  }
+  :where(body *):hover,
+  :where(body *):active {
+    scrollbar-color: color-mix(in oklab, var(--ember) 65%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--muted) 40%, transparent) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--ember) 65%, transparent) padding-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
 /* Confetti: one fall, then gone. */
