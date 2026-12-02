@@ -217,21 +217,22 @@ export function ExerciseBlock({
       )}
 
       <div className="flex items-center gap-2">
-        {/* One stepper for working sets: − removes the last unticked set, + adds one. */}
-        <fieldset className="m-0 flex h-11 min-w-0 flex-1 items-center rounded-2xl border-0 bg-ember-soft p-0">
+        {/* One stepper for working sets: − removes the last unticked set, + adds one. Outlined
+            like the other controls, so it never looks like a ticked (ember) set. */}
+        <fieldset className="m-0 flex h-11 min-w-0 flex-1 items-center rounded-2xl border-[1.5px] border-line bg-surface p-0">
           <legend className="sr-only">Sets of {name}</legend>
           <button
             type="button"
             aria-label={`Remove the last unticked set of ${name}`}
             disabled={!hasOpenSet(exercise)}
             onClick={() => update((d) => removeLastOpenSet(d, exercise.id))}
-            className="flex h-11 w-12 items-center justify-center rounded-l-2xl text-ember-ink active:bg-ember/20 disabled:opacity-35"
+            className="flex h-full w-12 items-center justify-center rounded-l-2xl text-ink active:bg-sub disabled:opacity-35"
           >
             <Icon icon={MinusSignIcon} size={18} strokeWidth={2.6} />
           </button>
           <span
             aria-live="polite"
-            className="flex-1 text-center text-sm font-extrabold text-ember-ink tabular-nums"
+            className="flex-1 text-center text-sm font-extrabold text-ink tabular-nums"
           >
             {workingCount} {workingCount === 1 ? 'set' : 'sets'}
           </span>
@@ -239,7 +240,7 @@ export function ExerciseBlock({
             type="button"
             aria-label={`Add a set to ${name}`}
             onClick={() => update((d) => addSet(d, exercise.id, 'working', newId))}
-            className="flex h-11 w-12 items-center justify-center rounded-r-2xl text-ember-ink active:bg-ember/20"
+            className="flex h-full w-12 items-center justify-center rounded-r-2xl text-ink active:bg-sub"
           >
             <Icon icon={PlusSignIcon} size={18} strokeWidth={2.6} />
           </button>
