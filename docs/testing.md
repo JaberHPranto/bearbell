@@ -31,7 +31,7 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 1. **Exercise library.** Add a custom exercise (name, equipment, muscle), edit it, favourite it, archive it. Archived ones disappear from pickers but stay in old history. The seeded library (61 exercises) is present after the first sync only.
 2. **Routines.** Create a routine with slots; give a slot a pool, a min–max range and a usual pick; reorder slots; delete the routine (its slots and pools go with it).
 3. **Start a workout.** Start from a routine (usual picks fill in, today's routine is first) and start an empty one.
-4. **Log sets.** Add, reorder and remove exercises. A blank set ticks with last time's numbers; "Previous" shows last time's set. Add a warm-up set (it is marked and doesn't count as working). Remove sets three ways: − Set (the last unticked one), swipe a row left, or tap the set number › Remove set; ticked sets can't be swiped away. Unticked sets are left out when you finish.
+4. **Log sets.** Add, reorder and remove exercises. A blank set ticks with last time's numbers; "Previous" shows last time's set. Add a warm-up set (it is marked and doesn't count as working). Remove sets three ways: the − on the sets stepper (the last unticked one), swipe a row left, or tap the set number › Remove set; ticked sets can't be swiped away. Unticked sets are left out when you finish.
 5. **Rest timer 📱.** Tick a set, start the timer: chime and vibration at zero; the screen stays awake during a workout (wake lock).
 6. **Resume.** Mid-workout, close the tab/app and reopen: the draft is still there with all ticked sets.
 7. **Finish.** Finish the workout: the finished screen shows; the draft is cleared once synced; the session appears in History.

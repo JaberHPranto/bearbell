@@ -2,6 +2,8 @@ import {
   ArrowDown01Icon,
   ArrowUp01Icon,
   Cancel01Icon,
+  MinusSignIcon,
+  PlusSignIcon,
   RepeatIcon,
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
@@ -78,6 +80,7 @@ export function ExerciseBlock({
 }: Props) {
   const update = useWorkout((s) => s.update);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const workingCount = exercise.sets.filter((x) => x.kind === 'working').length;
   const [menuSetId, setMenuSetId] = useState<string | null>(null);
   const [swapping, setSwapping] = useState(false);
   const [editingSetup, setEditingSetup] = useState(false);
@@ -213,27 +216,38 @@ export function ExerciseBlock({
         </p>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
+        {/* One stepper for working sets: − removes the last unticked set, + adds one. */}
+        <fieldset className="m-0 flex h-11 min-w-0 flex-1 items-center rounded-2xl border-0 bg-ember-soft p-0">
+          <legend className="sr-only">Sets of {name}</legend>
+          <button
+            type="button"
+            aria-label={`Remove the last unticked set of ${name}`}
+            disabled={!hasOpenSet(exercise)}
+            onClick={() => update((d) => removeLastOpenSet(d, exercise.id))}
+            className="flex h-11 w-12 items-center justify-center rounded-l-2xl text-ember-ink active:bg-ember/20 disabled:opacity-35"
+          >
+            <Icon icon={MinusSignIcon} size={18} strokeWidth={2.6} />
+          </button>
+          <span
+            aria-live="polite"
+            className="flex-1 text-center text-sm font-extrabold text-ember-ink tabular-nums"
+          >
+            {workingCount} {workingCount === 1 ? 'set' : 'sets'}
+          </span>
+          <button
+            type="button"
+            aria-label={`Add a set to ${name}`}
+            onClick={() => update((d) => addSet(d, exercise.id, 'working', newId))}
+            className="flex h-11 w-12 items-center justify-center rounded-r-2xl text-ember-ink active:bg-ember/20"
+          >
+            <Icon icon={PlusSignIcon} size={18} strokeWidth={2.6} />
+          </button>
+        </fieldset>
         <Button
           variant="secondary"
           size="sm"
-          aria-label={`Remove the last unticked set of ${name}`}
-          disabled={!hasOpenSet(exercise)}
-          onClick={() => update((d) => removeLastOpenSet(d, exercise.id))}
-        >
-          − Set
-        </Button>
-        <Button
-          variant="soft"
-          size="sm"
-          className="flex-1"
-          onClick={() => update((d) => addSet(d, exercise.id, 'working', newId))}
-        >
-          + Set
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
+          className="h-11"
           onClick={() => update((d) => addSet(d, exercise.id, 'warmup', newId))}
         >
           + Warm-up
