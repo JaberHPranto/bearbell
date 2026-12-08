@@ -106,7 +106,7 @@ A new synced table needs `...syncColumns`, `...ownerPolicies()` and a custom mig
 
 1. On OpenRouter, create a key and put a credit limit on it (a few dollars a month). This is the last line of defence.
 2. `supabase secrets set OPENROUTER_API_KEY=… ALLOWED_USER_ID=<your Supabase user id>`. Optional: `SITE_URL`, and `AI_ENABLED=false` as a kill switch.
-3. Confirm the model id in `shared/ai/models.ts` (currently unconfirmed) against OpenRouter's list.
+3. Check the default model in `shared/ai/models.ts` against OpenRouter's list, or set the `AI_MODEL` secret to another one.
 4. `pnpm functions:deploy`. `verify_jwt` stays on for `ai`.
 
 Until this is done every AI feature falls back to doing it by hand. Check it with the AI steps in [testing](./testing.md).

@@ -130,9 +130,8 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ### AI (M6)
 
-- Model ids in `shared/ai/models.ts` (`google/gemini-2.5-flash` for every feature) are unconfirmed
-  defaults: check OpenRouter's current list and your key's limits before the first deploy. Swapping
-  is a one-line change.
+- The default model (`google/gemini-3.5-flash-lite`, in `shared/ai/models.ts`) is listed on OpenRouter but not yet
+  tried with the real prompts. The `AI_MODEL` secret overrides it for every feature.
 - Set-up is manual: put a credit limit on the OpenRouter key (a few dollars a month, the last line
   of defence), then `supabase secrets set OPENROUTER_API_KEY=… ALLOWED_USER_ID=<your user id>` and
   `pnpm functions:deploy`. Until then every AI feature falls back to doing it by hand.

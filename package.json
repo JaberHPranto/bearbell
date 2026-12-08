@@ -23,7 +23,7 @@
     "db:custom": "drizzle-kit generate --custom",
     "db:check": "drizzle-kit check && node scripts/check-migrations.mjs",
     "db:reset": "supabase db reset",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --remote",
     "functions:serve": "supabase functions serve",
     "functions:deploy": "supabase functions deploy --use-api",
     "backup": "./scripts/backup.sh",

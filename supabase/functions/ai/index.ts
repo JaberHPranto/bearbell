@@ -71,8 +71,10 @@ Deno.serve(async (req) => {
   const request = aiRequest.safeParse(await req.json().catch(() => null));
   if (!request.success) return refuse('invalid_input', 400);
   const { feature, input } = request.data;
-  const spec = FEATURE_SPECS[feature];
-  if (!spec) return refuse('not_available');
+  const base = FEATURE_SPECS[feature];
+  if (!base) return refuse('not_available');
+  // AI_MODEL swaps the model for every feature without a code change; unset uses the defaults.
+  const spec = { ...base, model: Deno.env.get('AI_MODEL') || base.model };
 
   // 3. May it run right now? Kill switch, Settings switch, rate limits, monthly budget.
   const now = new Date();

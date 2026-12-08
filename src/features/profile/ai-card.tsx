@@ -1,5 +1,4 @@
 import { AI_FEATURE_LABELS, AI_FEATURES } from '@shared/ai/guard.ts';
-import { AI_MODELS } from '@shared/ai/models.ts';
 import { useState } from 'react';
 import { updateAiSettings, useAiSettings, useAiUsage } from '@/data/ai';
 import { useStore } from '@/data/store-context';
@@ -85,7 +84,6 @@ export function AiCard() {
           {error ? "Can't load this month's usage (offline?)." : 'Loading usage…'}
         </p>
       )}
-      <p className="text-xs font-bold text-muted">Model: {AI_MODELS.quick_log}</p>
     </Card>
   );
 }

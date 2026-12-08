@@ -200,7 +200,7 @@ check login → check allowed user id → kill switch, Settings switch, rate lim
 - **Where things live:** gate rules and the Dhaka month/day boundaries in `shared/ai/guard.ts`; the request pipeline (everything except the network) in `shared/ai/pipeline.ts`; per-feature contract, prompt and limits in `shared/ai/features.ts`; allow-listed models in `shared/ai/models.ts`; the envelope in `shared/contracts/ai.ts`. All pure and tested in Vitest with a fake model. `supabase/functions/ai/` only wires them to Supabase and OpenRouter.
 - **Replies:** refusals are `200 { ok: false, code }` so the phone can say why (budget, rate limit, switch off…). Only a missing or wrong login is 403.
 - **Phone:** `src/data/ai.ts` `askAi(feature, input, outputSchema)` re-validates the answer; nothing is saved from it. Profile › AI holds the switches, the budget and this month's cost.
-- **Function secrets:** `OPENROUTER_API_KEY`, `ALLOWED_USER_ID` (your Supabase user id), optional `AI_ENABLED=false` (kill switch) and `SITE_URL`. Deploy with `pnpm functions:deploy`; `verify_jwt` stays on.
+- **Function secrets:** `OPENROUTER_API_KEY`, `ALLOWED_USER_ID` (your Supabase user id), optional `AI_MODEL` (overrides the model for every feature), `AI_ENABLED=false` (kill switch) and `SITE_URL`. Deploy with `pnpm functions:deploy`; `verify_jwt` stays on.
 
 **Quick log (the first feature)**
 

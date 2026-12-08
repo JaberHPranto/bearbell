@@ -34,7 +34,7 @@ From the repo, signed in with `supabase login`:
 
 ```bash
 supabase link --project-ref <project-ref>   # Project Settings › General
-supabase db push --dry-run                  # lists the migrations it will apply
+pnpm db:push --dry-run                      # lists the migrations it will apply
 pnpm db:push                                # applies supabase/migrations
 ```
 
@@ -97,13 +97,13 @@ select status, return_message, start_time from cron.job_run_details order by sta
 Without this, every AI feature falls back to doing it by hand.
 
 1. On OpenRouter, create a key and **put a monthly credit limit on it** (a few dollars). It's the last line of defence; the app also has its own monthly budget (Profile › AI).
-2. Check the model id in [`shared/ai/models.ts`](../shared/ai/models.ts) still exists on OpenRouter; change it there if not.
+2. Check the default model in [`shared/ai/models.ts`](../shared/ai/models.ts) still exists on OpenRouter. To use another one, set the `AI_MODEL` secret (an OpenRouter id that supports structured outputs); no redeploy needed.
 3. Your user id: **Authentication › Users**, copy the UUID.
 4. Secrets, then redeploy:
 
    ```bash
    supabase secrets set OPENROUTER_API_KEY=<key> ALLOWED_USER_ID=<your user uuid>
-   # optional: SITE_URL=https://bearbell.pages.dev   AI_ENABLED=false (kill switch)
+   # optional: AI_MODEL=<openrouter model id>   SITE_URL=https://bearbell.pages.dev   AI_ENABLED=false (kill switch)
    pnpm functions:deploy
    ```
 
@@ -144,7 +144,7 @@ Database first, then the app. An app ahead of its database can't sync.
 git pull
 pnpm verify                     # must pass (the pre-push hook runs it too)
 pnpm backup                     # before any migration
-supabase db push --dry-run      # see what will run
+pnpm db:push --dry-run          # see what will run
 pnpm db:push
 pnpm functions:deploy           # only if supabase/functions or shared/ changed
 git push                        # Cloudflare builds and deploys the app
@@ -178,10 +178,10 @@ Progress photos live in Storage, not in this dump; download them from **Storage 
 
 ## Secrets at a glance
 
-| Name                                                                    | Where it lives                      | Used by       |
-| ----------------------------------------------------------------------- | ----------------------------------- | ------------- |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY`  | Cloudflare build variables (public) | the app       |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` | `supabase secrets`                  | `push`        |
-| `push_function_url`, `push_cron_secret`                                 | Supabase Vault                      | the cron job  |
-| `OPENROUTER_API_KEY`, `ALLOWED_USER_ID`, `AI_ENABLED`, `SITE_URL`       | `supabase secrets`                  | `ai`          |
-| `PROD_DATABASE_URL`                                                     | local `.env` only                   | `pnpm backup` |
+| Name                                                                          | Where it lives                      | Used by       |
+| ----------------------------------------------------------------------------- | ----------------------------------- | ------------- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY`        | Cloudflare build variables (public) | the app       |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`       | `supabase secrets`                  | `push`        |
+| `push_function_url`, `push_cron_secret`                                       | Supabase Vault                      | the cron job  |
+| `OPENROUTER_API_KEY`, `ALLOWED_USER_ID`, `AI_MODEL`, `AI_ENABLED`, `SITE_URL` | `supabase secrets`                  | `ai`          |
+| `PROD_DATABASE_URL`                                                           | local `.env` only                   | `pnpm backup` |

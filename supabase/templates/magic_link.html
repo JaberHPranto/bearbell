@@ -1,4 +1,24 @@
-<h2>Your Bearbell code</h2>
-<p>Enter this code in the app to sign in:</p>
-<p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">{{ .Token }}</p>
-<p>It expires in 10 minutes. If you didn't ask for it, ignore this email.</p>
+<!-- Email clients ignore stylesheets and CSS variables: tables and inline styles, colours copied from src/styles/app.css. -->
+<div style="display: none; max-height: 0; overflow: hidden">Your sign-in code is {{ .Token }}. It expires in 10 minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #fef6ee; font-family: Nunito, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #2e211b">
+  <tr>
+    <td align="center" style="padding: 32px 16px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 420px; background: #ffffff; border: 1px solid #f0e1d3; border-radius: 24px">
+        <tr>
+          <td align="center" style="padding: 32px 24px">
+            <img src="{{ .SiteURL }}/icons/icon-192.png" width="72" height="72" alt="Bearbell" style="display: block; border: 0; border-radius: 18px" />
+            <h1 style="margin: 20px 0 8px; font-family: Fredoka, Nunito, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 24px; line-height: 1.3; color: #2e211b">Your Bearbell code</h1>
+            <p style="margin: 0 0 24px; font-size: 16px; line-height: 1.5; color: #7a6659">Enter this in the app and let's get lifting.</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <!-- The left padding balances the letter-spacing after the last digit. -->
+                <td align="center" style="padding: 20px 8px 20px 18px; background: #fde3d2; border-radius: 16px; font-family: 'SF Mono', 'Roboto Mono', Consolas, monospace; font-size: 36px; font-weight: bold; letter-spacing: 10px; color: #2e211b">{{ .Token }}</td>
+              </tr>
+            </table>
+            <p style="margin: 24px 0 0; font-size: 14px; line-height: 1.5; color: #7a6659">It expires in 10 minutes.<br />If you didn't ask for it, ignore this email.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
