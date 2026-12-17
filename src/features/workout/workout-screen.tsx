@@ -14,11 +14,11 @@ import { useSetups } from '@/data/setups';
 import { useStore } from '@/data/store-context';
 import { addOnExercises, useAddonChips, usePrevious } from '@/data/workouts';
 import { addonPick } from '@/domain/routines';
+import { formatVolume } from '@/domain/volume';
 import {
   addExercises,
   adjustRest,
   clock,
-  formatKg,
   REST_STEP_SECONDS,
   restLeft,
   startRest,
@@ -377,7 +377,7 @@ function FinishSheet({
         {[
           ['Exercises', String(summary.exercises)],
           ['Sets', String(summary.doneSets)],
-          ['Volume', `${formatKg(summary.volumeKg)} kg`],
+          ['Volume', `${formatVolume(summary.volumeKg)} kg`],
         ].map(([term, value]) => (
           <div key={term} className="rounded-tile bg-sub px-2 py-3">
             <dt className="text-xs font-extrabold text-muted uppercase">{term}</dt>

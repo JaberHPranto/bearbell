@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from './time';
-import { type LoggedSet, muscleSplit, strengthSeries, weeklyVolume } from './volume';
+import {
+  compactVolume,
+  formatVolume,
+  type LoggedSet,
+  muscleSplit,
+  strengthSeries,
+  weeklyVolume,
+} from './volume';
 
 const TODAY = isoDate('2026-11-30'); // a Monday
 
@@ -88,5 +95,20 @@ describe('strengthSeries', () => {
 
   it('is empty for an exercise with nothing to estimate', () => {
     expect(strengthSeries([set('2026-11-16', 0, 12)], 'bench')).toEqual([]);
+  });
+});
+
+describe('volume labels', () => {
+  it('groups thousands and drops decimals for reading', () => {
+    expect(formatVolume(31225)).toBe('31,225');
+    expect(formatVolume(962.5)).toBe('963');
+    expect(formatVolume(0)).toBe('0');
+  });
+
+  it('shortens big totals for bar labels', () => {
+    expect(compactVolume(950)).toBe('950');
+    expect(compactVolume(11798)).toBe('11.8k');
+    expect(compactVolume(31225)).toBe('31.2k');
+    expect(compactVolume(31000)).toBe('31k');
   });
 });

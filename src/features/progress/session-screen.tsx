@@ -12,6 +12,7 @@ import {
 import { usePrograms } from '@/data/programs';
 import { useStore } from '@/data/store-context';
 import { durationMinutes, totals } from '@/domain/history';
+import { formatVolume } from '@/domain/volume';
 import { formatKg, setLabels } from '@/domain/workout';
 import { Button } from '@/ui/button';
 import { Card } from '@/ui/card';
@@ -96,7 +97,7 @@ export function SessionScreen({ sessionId }: { sessionId: string }) {
         {[
           ['Exercises', String(entries.length)],
           ['Sets', String(all.sets)],
-          ['Volume', `${formatKg(all.volumeKg)} kg`],
+          ['Volume', `${formatVolume(all.volumeKg)} kg`],
         ].map(([term, value]) => (
           <div key={term} className="rounded-tile bg-sub px-2 py-3">
             <dt className="text-xs font-extrabold text-muted uppercase">{term}</dt>

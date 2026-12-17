@@ -15,6 +15,20 @@ export type LoggedSet = {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+/** A volume total for reading: whole kilograms with thousands separators, e.g. "31,225". */
+export function formatVolume(kg: number): string {
+  return grouped.format(Math.round(kg));
+}
+
+/** A volume total short enough to sit above a bar: "950", "11.8k", "31k". */
+export function compactVolume(kg: number): string {
+  const n = Math.round(kg);
+  if (n < 1000) return String(n);
+  return `${Math.round(n / 100) / 10}k`;
+}
+
 export type WeekVolume = { weekStart: IsoDate; volumeKg: number; workouts: number };
 
 /**

@@ -8,16 +8,26 @@ const W = 320;
 const short = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 export const shortDate = (iso: string) => short.format(new Date(`${iso}T00:00:00`));
 
-export type Bar = { label: string; value: number };
+export type Bar = { label: string; value: number; valueLabel?: string };
 
-/** Bars from zero; the last one (this week) is the strong colour. Read by screen readers via `summary`. */
+/**
+ * Bars from zero; the last one (this week) is the strong colour, earlier ones a lighter ember
+ * that still reads on the card. Optional value labels sit above each bar. Read by screen readers
+ * via `summary`.
+ */
 export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
   const H = 120;
+  const labelRoom = bars.some((b) => b.valueLabel) ? 18 : 0;
   const top = Math.max(1, ...bars.map((b) => b.value));
   const slot = W / bars.length;
   const barW = Math.min(28, slot - 8);
   return (
-    <svg viewBox={`0 0 ${W} ${H + 22}`} role="img" aria-label={summary} className="w-full">
+    <svg
+      viewBox={`0 ${-labelRoom} ${W} ${H + 22 + labelRoom}`}
+      role="img"
+      aria-label={summary}
+      className="w-full"
+    >
       <line x1="0" x2={W} y1={H} y2={H} stroke="var(--line)" strokeWidth="2" />
       {bars.map((b, i) => {
         const h = b.value === 0 ? 0 : Math.max(4, (b.value / top) * (H - 8));
@@ -32,8 +42,22 @@ export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
                 width={barW}
                 height={h}
                 rx="6"
-                fill={last ? 'var(--ember)' : 'var(--ember-soft)'}
+                fill={
+                  last ? 'var(--ember)' : 'color-mix(in oklab, var(--ember) 38%, var(--surface))'
+                }
               />
+            )}
+            {b.value > 0 && b.valueLabel && (
+              <text
+                x={x + barW / 2}
+                y={H - h - 6}
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight="800"
+                fill={last ? 'var(--ink)' : 'var(--muted)'}
+              >
+                {b.valueLabel}
+              </text>
             )}
             <text
               x={x + barW / 2}

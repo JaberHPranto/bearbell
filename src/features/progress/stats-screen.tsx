@@ -5,7 +5,14 @@ import { type RecordEntry, useLoggedSets, useRecords } from '@/data/stats';
 import { cleanDaysPerWeek, foodCalendar, proteinDays, tagTrends } from '@/domain/food';
 import { currentBests } from '@/domain/records';
 import { trainingDate } from '@/domain/time';
-import { muscleSplit, strengthSeries, weeklyVolume } from '@/domain/volume';
+import {
+  compactVolume,
+  formatVolume,
+  muscleSplit,
+  strengthSeries,
+  type WeekVolume,
+  weeklyVolume,
+} from '@/domain/volume';
 import { formatKg } from '@/domain/workout';
 import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
@@ -38,25 +45,31 @@ export function StatsScreen() {
   }
 
   const splitTotal = split.reduce((n, g) => n + g.sets, 0);
+  const splitTop = Math.max(1, ...split.map((g) => g.sets));
+  const thisWeek = volume.at(-1);
+  const lastWeek = volume.at(-2);
 
   return (
     <div className="flex flex-col gap-3">
       <Card className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-semibold">Weekly volume</h2>
-        <p className="text-[13px] font-bold text-muted">Working sets, weight × reps, in kg.</p>
+        <p className="text-[13px] font-bold text-muted">
+          Working sets, weight × reps, in kg. Weeks start on Monday.
+        </p>
         <BarChart
           bars={volume.map((w) => ({
             label: w.weekStart.slice(8).replace(/^0/, ''),
             value: w.volumeKg,
+            valueLabel: compactVolume(w.volumeKg),
           }))}
           summary={`Weekly volume for the last ${VOLUME_WEEKS} weeks: ${volume
-            .map((w) => `week of ${shortDate(w.weekStart)} ${formatKg(w.volumeKg)} kg`)
+            .map((w) => `week of ${shortDate(w.weekStart)} ${formatVolume(w.volumeKg)} kg`)
             .join(', ')}`}
         />
-        <p className="text-[13px] font-bold text-muted">
-          This week {formatKg(volume.at(-1)?.volumeKg ?? 0)} kg · best week{' '}
-          {formatKg(Math.max(...volume.map((w) => w.volumeKg)))} kg
-        </p>
+        <dl className="grid grid-cols-2 gap-2">
+          <WeekFigure title="This week" week={thisWeek} />
+          <WeekFigure title="Last week" week={lastWeek} />
+        </dl>
       </Card>
 
       <RecencyCard />
@@ -64,7 +77,8 @@ export function StatsScreen() {
       <Card className="flex flex-col gap-3">
         <h2 className="font-display text-lg font-semibold">Muscle split</h2>
         <p className="text-[13px] font-bold text-muted">
-          Working sets in the last {SPLIT_DAYS / 7} weeks.
+          Working sets in the last {SPLIT_DAYS / 7} weeks. The % is each group’s share of all{' '}
+          {splitTotal} sets; the longest bar is your most-trained group.
         </p>
         <ul className="flex flex-col gap-2.5">
           {split.map((g) => (
@@ -79,7 +93,7 @@ export function StatsScreen() {
               <div className="h-2 overflow-hidden rounded-full bg-sub">
                 <div
                   className="h-full rounded-full bg-ember"
-                  style={{ width: `${g.share * 100}%` }}
+                  style={{ width: `${(g.sets / splitTop) * 100}%` }}
                 />
               </div>
             </li>
@@ -89,6 +103,21 @@ export function StatsScreen() {
 
       <Strength sets={sets} records={records} names={names} />
       <FoodStats today={today} />
+    </div>
+  );
+}
+
+function WeekFigure({ title, week }: { title: string; week: WeekVolume | undefined }) {
+  const workouts = week?.workouts ?? 0;
+  return (
+    <div className="flex flex-col gap-0.5 rounded-tile bg-sub px-3 py-2">
+      <dt className="text-xs font-extrabold text-muted">{title}</dt>
+      <dd className="font-display text-lg font-semibold tabular-nums">
+        {formatVolume(week?.volumeKg ?? 0)} kg
+      </dd>
+      <dd className="text-xs font-bold text-muted">
+        {workouts} workout{workouts === 1 ? '' : 's'}
+      </dd>
     </div>
   );
 }

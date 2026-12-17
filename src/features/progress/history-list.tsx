@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import { useExerciseList } from '@/data/exercises';
 import { useSessionList } from '@/data/history';
-import { formatKg } from '@/domain/workout';
+import { formatVolume } from '@/domain/volume';
 import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
 import { dayLabel } from './format';
@@ -39,7 +39,7 @@ export function HistoryList() {
               </div>
               <span className="text-[13px] font-bold text-muted">
                 {exerciseIds.length} exercise{exerciseIds.length === 1 ? '' : 's'} · {sets} set
-                {sets === 1 ? '' : 's'} · {formatKg(volumeKg)} kg
+                {sets === 1 ? '' : 's'} · {formatVolume(volumeKg)} kg
               </span>
               <span className="truncate text-[13px] font-bold text-muted">
                 {exerciseIds.map((id) => names.get(id) ?? 'Exercise').join(', ')}

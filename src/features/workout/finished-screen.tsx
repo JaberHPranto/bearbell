@@ -4,7 +4,8 @@ import { useExerciseList } from '@/data/exercises';
 import { useStore, useSyncStatus } from '@/data/store-context';
 import { skipDay, useWeek } from '@/data/week';
 import { STICKERS } from '@/domain/kuma';
-import { clock, formatKg } from '@/domain/workout';
+import { formatVolume } from '@/domain/volume';
+import { clock } from '@/domain/workout';
 import { XP } from '@/domain/xp';
 import { Button } from '@/ui/button';
 import { Confetti } from '@/ui/confetti';
@@ -33,7 +34,7 @@ export function FinishedScreen({ info }: { info: FinishedInfo }) {
   const stats = [
     ['Time', clock(info.durationSec)],
     ['Sets', String(info.summary.doneSets)],
-    ['Volume', `${formatKg(info.summary.volumeKg)} kg`],
+    ['Volume', `${formatVolume(info.summary.volumeKg)} kg`],
   ];
 
   return (
