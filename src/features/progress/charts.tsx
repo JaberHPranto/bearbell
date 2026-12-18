@@ -8,22 +8,33 @@ const W = 320;
 const short = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 export const shortDate = (iso: string) => short.format(new Date(`${iso}T00:00:00`));
 
-export type Bar = { label: string; value: number; valueLabel?: string };
+export type Bar = {
+  label: string;
+  value: number;
+  /** Unique key when labels repeat or are left blank. Defaults to the label. */
+  key?: string;
+  /** Text above the bar, e.g. "11.8k". */
+  valueLabel?: string;
+  /** Full ember; otherwise a lighter ember that still reads on the card. */
+  strong?: boolean;
+  /** A honey dot under the axis: today. */
+  marker?: boolean;
+};
 
 /**
- * Bars from zero; the last one (this week) is the strong colour, earlier ones a lighter ember
- * that still reads on the card. Optional value labels sit above each bar. Read by screen readers
- * via `summary`.
+ * Bars from zero, one per slot. Labels may be blank to keep a crowded axis readable. Read by
+ * screen readers via `summary`.
  */
 export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
   const H = 120;
   const labelRoom = bars.some((b) => b.valueLabel) ? 18 : 0;
+  const markerRoom = bars.some((b) => b.marker) ? 8 : 0;
   const top = Math.max(1, ...bars.map((b) => b.value));
   const slot = W / bars.length;
-  const barW = Math.min(28, slot - 8);
+  const barW = Math.min(28, slot * 0.64);
   return (
     <svg
-      viewBox={`0 ${-labelRoom} ${W} ${H + 22 + labelRoom}`}
+      viewBox={`0 ${-labelRoom} ${W} ${H + 22 + labelRoom + markerRoom}`}
       role="img"
       aria-label={summary}
       className="w-full"
@@ -32,43 +43,48 @@ export function BarChart({ bars, summary }: { bars: Bar[]; summary: string }) {
       {bars.map((b, i) => {
         const h = b.value === 0 ? 0 : Math.max(4, (b.value / top) * (H - 8));
         const x = i * slot + (slot - barW) / 2;
-        const last = i === bars.length - 1;
+        const cx = x + barW / 2;
         return (
-          <g key={b.label}>
+          <g key={b.key ?? b.label}>
             {b.value > 0 && (
               <rect
                 x={x}
                 y={H - h}
                 width={barW}
                 height={h}
-                rx="6"
+                rx={Math.min(6, barW / 2)}
                 fill={
-                  last ? 'var(--ember)' : 'color-mix(in oklab, var(--ember) 38%, var(--surface))'
+                  b.strong
+                    ? 'var(--ember)'
+                    : 'color-mix(in oklab, var(--ember) 38%, var(--surface))'
                 }
               />
             )}
             {b.value > 0 && b.valueLabel && (
               <text
-                x={x + barW / 2}
+                x={cx}
                 y={H - h - 6}
                 textAnchor="middle"
                 fontSize="10.5"
                 fontWeight="800"
-                fill={last ? 'var(--ink)' : 'var(--muted)'}
+                fill={b.strong ? 'var(--ink)' : 'var(--muted)'}
               >
                 {b.valueLabel}
               </text>
             )}
-            <text
-              x={x + barW / 2}
-              y={H + 16}
-              textAnchor="middle"
-              fontSize="11"
-              fontWeight="700"
-              fill="var(--muted)"
-            >
-              {b.label}
-            </text>
+            {b.label && (
+              <text
+                x={cx}
+                y={H + 16}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="700"
+                fill="var(--muted)"
+              >
+                {b.label}
+              </text>
+            )}
+            {b.marker && <circle cx={cx} cy={H + 25} r="3" fill="var(--honey)" />}
           </g>
         );
       })}

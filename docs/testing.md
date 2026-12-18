@@ -67,7 +67,8 @@ Automated tests cover only domain rules and sync logic (`pnpm test`). Everything
 
 1. **History.** Last 12 weeks list; open a session; repeat a session (starts a new draft); save a session as a routine; delete a workout (it disappears from stats too).
 2. **Records.** Beat a previous best: the finished screen shows a new-record card and the history row gets a PR chip. A weight drop or a warm-up set never counts as a record.
-3. **Charts.** Strength chart (estimated 1RM, records marked), weekly volume, muscle split and the heatmap all render, match your history, and handle an empty state without errors.
+3. **Charts.** Strength chart (estimated 1RM, records marked), volume, sets per muscle and the heatmap all render, match your history, and handle an empty state without errors.
+4. **Periods.** Stats opens on This week: one bar per day, today's label has a honey dot, and the total matches History for Mon–Sun. Switch to 2 weeks, Month and 3 months (bars per week, months named once); ‹ steps back and stops at your first workout, › stops at the current window. The change line says "vs this point last …" for the current window and "vs the … before" for a past one. Sets per muscle shows sets this week (Week) or the average a week, with the 10–20 band and a status per group.
 
 ## M4 · Daily, food, body
 

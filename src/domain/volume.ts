@@ -1,7 +1,7 @@
 import type { Muscle, SetKind } from '@shared/vocab.ts';
 import { MUSCLE_GROUPS, type MuscleGroup } from './exercises';
 import { estimateOneRepMax } from './records';
-import { addDays, daysBetween, type IsoDate, weekStart } from './time';
+import { daysBetween, type IsoDate } from './time';
 
 /** What these functions need to know about a finished set. */
 export type LoggedSet = {
@@ -12,8 +12,6 @@ export type LoggedSet = {
   weightKg: number;
   reps: number;
 };
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const grouped = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
@@ -27,35 +25,6 @@ export function compactVolume(kg: number): string {
   const n = Math.round(kg);
   if (n < 1000) return String(n);
   return `${Math.round(n / 100) / 10}k`;
-}
-
-export type WeekVolume = { weekStart: IsoDate; volumeKg: number; workouts: number };
-
-/**
- * Volume (working sets, weight × reps) and the number of training days for each of the last
- * `weeks` weeks ending with the one that holds `today`, oldest first. Empty weeks are kept so
- * a chart shows the gap.
- */
-export function weeklyVolume(
-  sets: readonly LoggedSet[],
-  today: IsoDate,
-  weeks: number,
-): WeekVolume[] {
-  const thisWeek = weekStart(today);
-  const result: WeekVolume[] = Array.from({ length: weeks }, (_, i) => ({
-    weekStart: addDays(thisWeek, -7 * (weeks - 1 - i)),
-    volumeKg: 0,
-    workouts: 0,
-  }));
-  const days = result.map(() => new Set<string>());
-  for (const s of sets) {
-    const index = result.findIndex((w) => w.weekStart === weekStart(s.trainingDate));
-    const week = result[index];
-    if (!week) continue;
-    days[index]?.add(s.trainingDate);
-    if (s.kind === 'working') week.volumeKg = round2(week.volumeKg + s.weightKg * s.reps);
-  }
-  return result.map((w, i) => ({ ...w, workouts: days[i]?.size ?? 0 }));
 }
 
 export type GroupShare = { group: MuscleGroup; sets: number; share: number };

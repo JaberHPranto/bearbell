@@ -3,27 +3,18 @@ import { toFoodEntries, useFoodLogs, useFoodSettings } from '@/data/daily';
 import { useExerciseList } from '@/data/exercises';
 import { type RecordEntry, useLoggedSets, useRecords } from '@/data/stats';
 import { cleanDaysPerWeek, foodCalendar, proteinDays, tagTrends } from '@/domain/food';
+import { firstTrainingDate, type PeriodKind, periodAt } from '@/domain/periods';
 import { currentBests } from '@/domain/records';
 import { trainingDate } from '@/domain/time';
-import {
-  compactVolume,
-  formatVolume,
-  muscleSplit,
-  strengthSeries,
-  type WeekVolume,
-  weeklyVolume,
-} from '@/domain/volume';
+import { strengthSeries } from '@/domain/volume';
 import { formatKg } from '@/domain/workout';
 import { Card } from '@/ui/card';
 import { EmptyState } from '@/ui/empty-state';
 import { inputClass } from '@/ui/field';
-import { GROUP_LABEL } from '../exercises/labels';
 import { BarChart, FoodCalendar, LineChart, shortDate } from './charts';
+import { MuscleCard, PeriodPicker, VolumeCard } from './period-stats';
 import { RecencyCard } from './recency-card';
 import { recordText } from './records-text';
-
-const VOLUME_WEEKS = 8;
-const SPLIT_DAYS = 28;
 
 export function StatsScreen() {
   const sets = useLoggedSets();
@@ -31,9 +22,10 @@ export function StatsScreen() {
   const exercises = useExerciseList();
   const today = useMemo(() => trainingDate(new Date()), []);
   const names = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e.name])), [exercises]);
-
-  const volume = useMemo(() => weeklyVolume(sets ?? [], today, VOLUME_WEEKS), [sets, today]);
-  const split = useMemo(() => muscleSplit(sets ?? [], today, SPLIT_DAYS), [sets, today]);
+  const [kind, setKind] = useState<PeriodKind>('week');
+  const [offset, setOffset] = useState(0);
+  const period = useMemo(() => periodAt(kind, today, offset), [kind, today, offset]);
+  const firstWorkout = useMemo(() => firstTrainingDate(sets ?? []), [sets]);
 
   if (!sets || !records) return null;
   if (sets.length === 0) {
@@ -44,80 +36,25 @@ export function StatsScreen() {
     );
   }
 
-  const splitTotal = split.reduce((n, g) => n + g.sets, 0);
-  const splitTop = Math.max(1, ...split.map((g) => g.sets));
-  const thisWeek = volume.at(-1);
-  const lastWeek = volume.at(-2);
+  const earlier = periodAt(kind, today, offset - 1);
+  const canGoBack = firstWorkout !== null && earlier.end >= firstWorkout;
 
   return (
     <div className="flex flex-col gap-3">
-      <Card className="flex flex-col gap-2">
-        <h2 className="font-display text-lg font-semibold">Weekly volume</h2>
-        <p className="text-[13px] font-bold text-muted">
-          Working sets, weight × reps, in kg. Weeks start on Monday.
-        </p>
-        <BarChart
-          bars={volume.map((w) => ({
-            label: w.weekStart.slice(8).replace(/^0/, ''),
-            value: w.volumeKg,
-            valueLabel: compactVolume(w.volumeKg),
-          }))}
-          summary={`Weekly volume for the last ${VOLUME_WEEKS} weeks: ${volume
-            .map((w) => `week of ${shortDate(w.weekStart)} ${formatVolume(w.volumeKg)} kg`)
-            .join(', ')}`}
-        />
-        <dl className="grid grid-cols-2 gap-2">
-          <WeekFigure title="This week" week={thisWeek} />
-          <WeekFigure title="Last week" week={lastWeek} />
-        </dl>
-      </Card>
-
+      <PeriodPicker
+        period={period}
+        canGoBack={canGoBack}
+        onKind={(k) => {
+          setKind(k);
+          setOffset(0);
+        }}
+        onStep={(by) => setOffset((o) => Math.min(0, o + by))}
+      />
+      <VolumeCard sets={sets} period={period} today={today} />
+      <MuscleCard sets={sets} period={period} today={today} firstWorkout={firstWorkout} />
       <RecencyCard />
-
-      <Card className="flex flex-col gap-3">
-        <h2 className="font-display text-lg font-semibold">Muscle split</h2>
-        <p className="text-[13px] font-bold text-muted">
-          Working sets in the last {SPLIT_DAYS / 7} weeks. The % is each group’s share of all{' '}
-          {splitTotal} sets; the longest bar is your most-trained group.
-        </p>
-        <ul className="flex flex-col gap-2.5">
-          {split.map((g) => (
-            <li key={g.group} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between text-sm font-extrabold">
-                <span>{GROUP_LABEL[g.group]}</span>
-                <span className="text-muted tabular-nums">
-                  {g.sets} set{g.sets === 1 ? '' : 's'}
-                  {splitTotal > 0 ? ` · ${Math.round(g.share * 100)}%` : ''}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-sub">
-                <div
-                  className="h-full rounded-full bg-ember"
-                  style={{ width: `${(g.sets / splitTop) * 100}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
       <Strength sets={sets} records={records} names={names} />
       <FoodStats today={today} />
-    </div>
-  );
-}
-
-function WeekFigure({ title, week }: { title: string; week: WeekVolume | undefined }) {
-  const workouts = week?.workouts ?? 0;
-  return (
-    <div className="flex flex-col gap-0.5 rounded-tile bg-sub px-3 py-2">
-      <dt className="text-xs font-extrabold text-muted">{title}</dt>
-      <dd className="font-display text-lg font-semibold tabular-nums">
-        {formatVolume(week?.volumeKg ?? 0)} kg
-      </dd>
-      <dd className="text-xs font-bold text-muted">
-        {workouts} workout{workouts === 1 ? '' : 's'}
-      </dd>
     </div>
   );
 }
@@ -248,9 +185,10 @@ function FoodStats({ today }: { today: ReturnType<typeof trainingDate> }) {
         Clean days per week (goal {settings.cleanGoal})
       </h3>
       <BarChart
-        bars={perWeek.map((w) => ({
+        bars={perWeek.map((w, i) => ({
           label: w.weekStart.slice(8).replace(/^0/, ''),
           value: w.cleanDays,
+          strong: i === perWeek.length - 1,
         }))}
         summary={`Clean days per week: ${perWeek.map((w) => `week of ${shortDate(w.weekStart)} ${w.cleanDays}`).join(', ')}`}
       />

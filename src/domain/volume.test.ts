@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isoDate } from './time';
-import {
-  compactVolume,
-  formatVolume,
-  type LoggedSet,
-  muscleSplit,
-  strengthSeries,
-  weeklyVolume,
-} from './volume';
+import { compactVolume, formatVolume, type LoggedSet, muscleSplit, strengthSeries } from './volume';
 
 const TODAY = isoDate('2026-11-30'); // a Monday
 
@@ -24,37 +17,6 @@ const set = (
   weightKg: kg,
   reps,
   ...extra,
-});
-
-describe('weeklyVolume', () => {
-  const sets = [
-    set('2026-11-30', 60, 8), // this week (Mon)
-    set('2026-11-24', 100, 5), // last week (Tue)
-    set('2026-11-24', 20, 10, { kind: 'warmup' }),
-    set('2026-11-26', 50, 10), // last week (Thu)
-  ];
-
-  it('lists every week oldest first, empty weeks included', () => {
-    const weeks = weeklyVolume(sets, TODAY, 4);
-    expect(weeks.map((w) => w.weekStart)).toEqual([
-      '2026-11-09',
-      '2026-11-16',
-      '2026-11-23',
-      '2026-11-30',
-    ]);
-    expect(weeks.map((w) => w.volumeKg)).toEqual([0, 0, 1000, 480]);
-  });
-
-  it('counts training days, not sets, and leaves warm-ups out of volume', () => {
-    const weeks = weeklyVolume(sets, TODAY, 2);
-    expect(weeks.map((w) => w.workouts)).toEqual([2, 1]);
-  });
-
-  it('ignores sets older than the window', () => {
-    expect(
-      weeklyVolume([set('2026-01-05', 100, 10)], TODAY, 4).every((w) => w.volumeKg === 0),
-    ).toBe(true);
-  });
 });
 
 describe('muscleSplit', () => {
