@@ -96,14 +96,14 @@ select status, return_message, start_time from cron.job_run_details order by sta
 
 1. Open Bearbell from the home-screen icon, go to **Profile › Reminders** and tap **Send a test**. It sends one notification to this phone straight away and says what went wrong if it can't:
 
-   | Message | Fix |
-   |---|---|
-   | The push function isn't deployed | `pnpm functions:deploy`, then `supabase functions deploy push --use-api --no-verify-jwt` |
-   | The server refused the request | Redeploy `push` with `--no-verify-jwt` (it checks your session itself), or sign in again |
-   | Missing function secret … | `supabase secrets set` that secret (step 4.2) |
-   | This phone's subscription isn't saved | Turn reminders off on this phone, then on again |
+   | Message                                     | Fix                                                                                                                                                               |
+   | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | The push function isn't deployed            | `pnpm functions:deploy`, then `supabase functions deploy push --use-api --no-verify-jwt`                                                                          |
+   | The server refused the request              | Redeploy `push` with `--no-verify-jwt` (it checks your session itself), or sign in again                                                                          |
+   | Missing function secret …                   | `supabase secrets set` that secret (step 4.2)                                                                                                                     |
+   | This phone's subscription isn't saved       | Turn reminders off on this phone, then on again                                                                                                                   |
    | The push service rejected the server's keys | `VAPID_PUBLIC_KEY` (secret) and `VITE_VAPID_PUBLIC_KEY` (Cloudflare build) are from different key pairs. Use one pair; rebuild the app; turn reminders off and on |
-   | Sent, but nothing shows | Android: Chrome's notifications for the site or the installed app are off, or battery saver is holding them |
+   | Sent, but nothing shows                     | Android: Chrome's notifications for the site or the installed app are off, or battery saver is holding them                                                       |
 
    "Reminders aren't set up on this server yet" in the card means the app was built without `VITE_VAPID_PUBLIC_KEY`: add it in Cloudflare and redeploy.
 2. If the test works but scheduled reminders don't, check the cron side in **SQL Editor**:
