@@ -202,8 +202,8 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ### Stats periods (pilot-week feedback)
 
-- Periods are Week, 2 weeks (last week plus this one, Monday to Sunday), Month (calendar) and 3 months (three calendar months ending with the chosen one). Stats opens on this week each time; the choice isn't remembered.
-- A window still in progress is compared with the same number of days at the start of the one before ("vs this point last month"); a finished one with the whole one before.
+- Periods are Week, 2 weeks (last week plus this one, Monday to Sunday), Month (calendar) and 3 months (three calendar months ending with the chosen one). Each always shows the current window (no stepping back; History covers older workouts). Stats opens on this week each time; the choice isn't remembered.
+- The current window is compared with the same number of days at the start of the one before ("vs this point last month"), so a part-done month isn't measured against a whole one.
 - Sets per muscle counts each exercise's main muscle only (secondary muscles are not credited). The 10–20 sets-a-week target is fixed in code (`WEEKLY_SET_TARGET` in src/domain/periods.ts), not a setting yet. Longer windows average over the weeks since your first workout, up to today.
 - Strength, Last trained and food stats don't follow the period picker.
 

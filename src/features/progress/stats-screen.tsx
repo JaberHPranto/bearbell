@@ -23,8 +23,7 @@ export function StatsScreen() {
   const today = useMemo(() => trainingDate(new Date()), []);
   const names = useMemo(() => new Map((exercises ?? []).map((e) => [e.id, e.name])), [exercises]);
   const [kind, setKind] = useState<PeriodKind>('week');
-  const [offset, setOffset] = useState(0);
-  const period = useMemo(() => periodAt(kind, today, offset), [kind, today, offset]);
+  const period = useMemo(() => periodAt(kind, today, 0), [kind, today]);
   const firstWorkout = useMemo(() => firstTrainingDate(sets ?? []), [sets]);
 
   if (!sets || !records) return null;
@@ -36,20 +35,9 @@ export function StatsScreen() {
     );
   }
 
-  const earlier = periodAt(kind, today, offset - 1);
-  const canGoBack = firstWorkout !== null && earlier.end >= firstWorkout;
-
   return (
     <div className="flex flex-col gap-3">
-      <PeriodPicker
-        period={period}
-        canGoBack={canGoBack}
-        onKind={(k) => {
-          setKind(k);
-          setOffset(0);
-        }}
-        onStep={(by) => setOffset((o) => Math.min(0, o + by))}
-      />
+      <PeriodPicker kind={kind} onKind={setKind} />
       <VolumeCard sets={sets} period={period} today={today} />
       <MuscleCard sets={sets} period={period} today={today} firstWorkout={firstWorkout} />
       <RecencyCard />
