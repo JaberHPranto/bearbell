@@ -237,3 +237,71 @@ function MusclePath({
     />
   );
 }
+
+export type HeatLevel = 'none' | 'low' | 'on' | 'high';
+
+const HEAT_FILL: Record<HeatLevel, string> = {
+  none: 'fill-[color-mix(in_oklab,var(--line)_80%,var(--muted))] stroke-surface',
+  low: 'fill-[color-mix(in_oklab,var(--ember)_40%,var(--surface))] stroke-surface',
+  on: 'fill-ember stroke-surface',
+  high: 'fill-ember stroke-ink',
+};
+
+/**
+ * The same front and back figure, read-only, each muscle shaded by a level (Stats: sets a week
+ * against the target). The muscles are decoration here; the numbers sit in the list beside it.
+ */
+export function BodyHeat({ levelOf }: { levelOf: (muscle: Muscle) => HeatLevel }) {
+  return (
+    <div className="grid grid-cols-2 gap-2" aria-hidden>
+      <StaticFigure label="Front" regions={FRONT} levelOf={levelOf} />
+      <StaticFigure label="Back" regions={BACK} levelOf={levelOf} />
+    </div>
+  );
+}
+
+function StaticFigure({
+  label,
+  regions,
+  levelOf,
+}: {
+  label: string;
+  regions: Region[];
+  levelOf: (muscle: Muscle) => HeatLevel;
+}) {
+  const mirrored = 'translate(160 0) scale(-1 1)';
+  const plain = 'fill-sub stroke-line';
+  return (
+    <figure className="flex flex-col items-center gap-1">
+      <svg viewBox="0 0 160 334" className="h-auto w-full max-w-[136px]" aria-hidden>
+        <title>{`${label} of the body`}</title>
+        <path d={HEAD} className={plain} strokeWidth={1} />
+        <path d={NECK} className={plain} strokeWidth={1} />
+        {[undefined, mirrored].map((transform) => (
+          <g key={transform ?? 'left'} transform={transform}>
+            {SILHOUETTE.map((p) => (
+              <path key={p.d} d={p.d} className={plain} strokeWidth={1} />
+            ))}
+          </g>
+        ))}
+        {regions.map((r) =>
+          (r.center ? [undefined] : [undefined, mirrored]).map((transform) => {
+            const level = levelOf(r.muscle);
+            return (
+              <path
+                key={`${r.muscle}${transform ?? ''}`}
+                d={r.d}
+                transform={transform}
+                strokeWidth={level === 'high' ? 1.8 : 1.2}
+                className={cn('transition-[fill] duration-300', HEAT_FILL[level])}
+              />
+            );
+          }),
+        )}
+      </svg>
+      <figcaption className="text-[11px] font-extrabold tracking-wide text-muted uppercase">
+        {label}
+      </figcaption>
+    </figure>
+  );
+}

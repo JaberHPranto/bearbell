@@ -1,13 +1,14 @@
 import { Popover } from '@base-ui/react/popover';
 import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import type { Muscle } from '@shared/vocab.ts';
 import { Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { type CSSProperties, useRef } from 'react';
 import { useSessionList } from '@/data/history';
 import {
   comparisonPeriod,
+  groupOfMuscle,
   type MuscleStatus,
-  type MuscleWeek,
   muscleWeeks,
   PERIOD_KINDS,
   type Period,
@@ -28,6 +29,7 @@ import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { spring } from '@/ui/motion';
 import { GROUP_LABEL } from '../exercises/labels';
+import { BodyHeat, type HeatLevel } from '../workout/body-map';
 import { shortDate } from './charts';
 
 const KIND_LABEL: Record<PeriodKind, string> = {
@@ -298,7 +300,24 @@ const STATUS_TEXT: Record<MuscleStatus, string> = {
 
 const formatSets = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-/** Working sets a week per muscle group, each against the 10–20 target band. */
+const HEAT_KEY: { level: HeatLevel; label: string }[] = [
+  { level: 'none', label: 'None' },
+  { level: 'low', label: `Under ${WEEKLY_SET_TARGET.low}` },
+  { level: 'on', label: `${WEEKLY_SET_TARGET.low}–${WEEKLY_SET_TARGET.high}` },
+  { level: 'high', label: `Over ${WEEKLY_SET_TARGET.high}` },
+];
+
+const KEY_SWATCH: Record<HeatLevel, string> = {
+  none: 'bg-[color-mix(in_oklab,var(--line)_80%,var(--muted))]',
+  low: 'bg-[color-mix(in_oklab,var(--ember)_40%,var(--surface))]',
+  on: 'bg-ember',
+  high: 'bg-ember ring-[1.5px] ring-ink ring-inset',
+};
+
+/**
+ * Working sets a week per muscle group (main muscle only), shown on the body figure against
+ * the 10–20 target, with the exact numbers in tiles underneath.
+ */
 export function MuscleCard({
   sets,
   period,
@@ -312,66 +331,54 @@ export function MuscleCard({
 }) {
   const groups = muscleWeeks(sets, period, today, firstWorkout);
   const single = period.kind === 'week';
-  // The axis reaches past the band so "above target" has room to show.
-  const axis = Math.max(WEEKLY_SET_TARGET.high + 5, ...groups.map((g) => g.perWeek));
-  const pct = (n: number) => `${(n / axis) * 100}%`;
+  const statusOf = new Map(groups.map((g) => [g.group, g.status]));
+  const levelOf = (muscle: Muscle): HeatLevel => {
+    const group = groupOfMuscle(muscle);
+    return (group && statusOf.get(group)) || 'none';
+  };
 
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="font-display text-lg font-semibold">Sets per muscle</h2>
-      <p className="text-[13px] font-bold text-muted">
-        {single
-          ? 'Working sets this week, by each exercise’s main muscle.'
-          : 'Average working sets a week, by each exercise’s main muscle.'}{' '}
-        The shaded band is the {WEEKLY_SET_TARGET.low}–{WEEKLY_SET_TARGET.high} a week most lifters
-        aim for.
-      </p>
-      <ul className="flex flex-col gap-3">
-        {groups.map((g) => (
-          <MuscleRow key={g.group} group={g} single={single} pct={pct} />
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-function MuscleRow({
-  group: g,
-  single,
-  pct,
-}: {
-  group: MuscleWeek;
-  single: boolean;
-  pct: (n: number) => string;
-}) {
-  const value = single
-    ? `${g.sets} set${g.sets === 1 ? '' : 's'}`
-    : `${formatSets(g.perWeek)} a week`;
-  return (
-    <li className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2 text-sm font-extrabold">
-        <span>{GROUP_LABEL[g.group]}</span>
-        <span className="flex items-baseline gap-2 tabular-nums">
-          <span>{value}</span>
-          <span className={cn('text-xs', g.status === 'on' ? 'text-ember-ink' : 'text-muted')}>
-            {STATUS_TEXT[g.status]}
-          </span>
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-semibold">Sets per muscle</h2>
+        <span className="text-xs font-bold text-muted">
+          {single ? 'this week' : 'average a week'}
         </span>
       </div>
-      <div className="relative h-2.5 overflow-hidden rounded-full bg-sub">
-        <div
-          aria-hidden
-          className="absolute inset-y-0 bg-ember-soft"
-          style={{
-            left: pct(WEEKLY_SET_TARGET.low),
-            width: pct(WEEKLY_SET_TARGET.high - WEEKLY_SET_TARGET.low),
-          }}
-        />
-        <div
-          className={cn('relative h-full rounded-full', 'bg-ember')}
-          style={{ width: pct(g.perWeek) }}
-        />
-      </div>
-    </li>
+      <BodyHeat levelOf={levelOf} />
+      <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs font-bold text-muted">
+        {HEAT_KEY.map((k) => (
+          <li key={k.level} className="flex items-center gap-1.5">
+            <span aria-hidden className={cn('size-3 rounded-[4px]', KEY_SWATCH[k.level])} />
+            {k.label}
+          </li>
+        ))}
+      </ul>
+      <ul className="grid grid-cols-3 gap-1.5">
+        {groups.map((g) => (
+          <li key={g.group} className="flex flex-col gap-0.5 rounded-tile bg-sub px-2.5 py-2">
+            <span className="text-xs font-extrabold text-muted">{GROUP_LABEL[g.group]}</span>
+            <span className="font-display text-lg leading-tight font-semibold tabular-nums">
+              {single ? g.sets : formatSets(g.perWeek)}
+              <span className="font-sans text-[11px] font-bold text-muted">
+                {single ? ` set${g.sets === 1 ? '' : 's'}` : ' /wk'}
+              </span>
+            </span>
+            <span
+              className={cn(
+                'text-[11px] font-extrabold',
+                g.status === 'on' ? 'text-ember-ink' : 'text-muted',
+              )}
+            >
+              {STATUS_TEXT[g.status]}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs font-bold text-muted">
+        Working sets by each exercise’s main muscle. {WEEKLY_SET_TARGET.low}–
+        {WEEKLY_SET_TARGET.high} a week is what most lifters aim for.
+      </p>
+    </Card>
   );
 }

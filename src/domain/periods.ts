@@ -208,6 +208,9 @@ const GROUP_OF = new Map(
   ),
 );
 
+/** The muscle group a muscle belongs to (Chest, Back, …). */
+export const groupOfMuscle = (muscle: string): MuscleGroup | undefined => GROUP_OF.get(muscle);
+
 /**
  * How many weeks the window's sets are spread over, for averaging. Stops at today and starts no
  * earlier than the first workout ever, so a new account or the current month is not diluted by
