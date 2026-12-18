@@ -162,6 +162,13 @@
       "when": 1796121708588,
       "tag": "20261201104148_m65_drop_program_link",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797597113544,
+      "tag": "20261218123153_bar_kg_decimal",
+      "breakpoints": true
     }
   ]
 }

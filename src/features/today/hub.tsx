@@ -1,9 +1,10 @@
 import { Link, type LinkProps } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { useAwards } from '@/data/awards';
-import { useBodyWeights } from '@/data/body';
 import { useSessionList } from '@/data/history';
+import { usePlateSetup } from '@/data/plates';
 import { useRoutineLibrary } from '@/data/routines';
+import { formatKg } from '@/domain/workout';
 import { riseItem, spring, staggerList } from '@/ui/motion';
 
 type Folder = {
@@ -20,8 +21,7 @@ export function Hub() {
   const routines = useRoutineLibrary();
   const sessions = useSessionList();
   const awards = useAwards();
-  const weights = useBodyWeights();
-  const latest = weights?.[0];
+  const plates = usePlateSetup();
 
   const folders: Folder[] = [
     {
@@ -44,9 +44,9 @@ export function Hub() {
       sticker: 'new-pr',
     },
     {
-      to: '/profile',
-      title: 'Body',
-      detail: weights && (latest ? `${latest.kg} kg` : 'No weigh-ins'),
+      to: '/plates',
+      title: 'Plates',
+      detail: plates && `${formatKg(plates.barKg)} kg bar`,
       sticker: 'flexing',
     },
   ];

@@ -212,6 +212,11 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 - A reminder's `push_log` row is written before sending, so a failed send isn't retried that day (the next run is past its 15-minute window anyway). Failures are now returned in the function's response (`failed`), readable from `net._http_response`.
 
+### Plates
+
+- The bar or machine weight is one remembered value, not per exercise; quick picks cover 0, 10, 15 and 20 kg. Plates free resets to two of each size a side every visit (it's what's free right now, not a setting). Plate sizes come from settings (`plates_kg`) with no editor yet.
+- Body weight moved off Today's folders; it's still the Body weight card in Profile.
+
 ## Not yet verified on a real device
 
 - [ ] Quick log by voice on the S24 (microphone prompt, a spoken set, the confirm list)

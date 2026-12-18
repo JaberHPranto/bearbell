@@ -37,7 +37,8 @@ export const settings = pgTable(
     theme: themeEnum('theme').notNull().default('system'),
     restDefaultSeconds: integer('rest_default_seconds').notNull().default(120),
     reminderTime: time('reminder_time').notNull().default('18:30'),
-    barKg: integer('bar_kg').notNull().default(20),
+    /** The bar or machine the plate calculator starts from; decimals for 7.5 or 17.5 kg machines. */
+    barKg: numeric('bar_kg', { precision: 5, scale: 2, mode: 'number' }).notNull().default(20),
     platesKg: jsonb('plates_kg')
       .$type<number[]>()
       .notNull()

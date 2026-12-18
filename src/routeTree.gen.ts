@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppTabsRouteImport } from './routes/_app/_tabs'
 import { Route as AppAwardsRouteImport } from './routes/_app/awards'
+import { Route as AppPlatesRouteImport } from './routes/_app/plates'
 import { Route as AppWorkoutRouteImport } from './routes/_app/workout'
 import { Route as AppTabsIndexRouteImport } from './routes/_app/_tabs/index'
 import { Route as AppTabsPlanRouteImport } from './routes/_app/_tabs/plan'
@@ -42,6 +43,11 @@ const AppTabsRoute = AppTabsRouteImport.update({
 const AppAwardsRoute = AppAwardsRouteImport.update({
   id: '/awards',
   path: '/awards',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlatesRoute = AppPlatesRouteImport.update({
+  id: '/plates',
+  path: '/plates',
   getParentRoute: () => AppRoute,
 } as any)
 const AppWorkoutRoute = AppWorkoutRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppTabsIndexRoute
   '/sign-in': typeof SignInRoute
   '/awards': typeof AppAwardsRoute
+  '/plates': typeof AppPlatesRoute
   '/workout': typeof AppWorkoutRoute
   '/plan': typeof AppTabsPlanRouteWithChildren
   '/profile': typeof AppTabsProfileRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/': typeof AppTabsIndexRoute
   '/sign-in': typeof SignInRoute
   '/awards': typeof AppAwardsRoute
+  '/plates': typeof AppPlatesRoute
   '/workout': typeof AppWorkoutRoute
   '/profile': typeof AppTabsProfileRoute
   '/routines/$routineId': typeof AppRoutinesRoutineIdRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/_tabs': typeof AppTabsRouteWithChildren
   '/_app/awards': typeof AppAwardsRoute
+  '/_app/plates': typeof AppPlatesRoute
   '/_app/workout': typeof AppWorkoutRoute
   '/_app/_tabs/plan': typeof AppTabsPlanRouteWithChildren
   '/_app/_tabs/profile': typeof AppTabsProfileRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/awards'
+    | '/plates'
     | '/workout'
     | '/plan'
     | '/profile'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/awards'
+    | '/plates'
     | '/workout'
     | '/profile'
     | '/routines/$routineId'
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/_app/_tabs'
     | '/_app/awards'
+    | '/_app/plates'
     | '/_app/workout'
     | '/_app/_tabs/plan'
     | '/_app/_tabs/profile'
@@ -238,6 +250,13 @@ declare module '@tanstack/react-router' {
       path: '/awards'
       fullPath: '/awards'
       preLoaderRoute: typeof AppAwardsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/plates': {
+      id: '/_app/plates'
+      path: '/plates'
+      fullPath: '/plates'
+      preLoaderRoute: typeof AppPlatesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/workout': {
@@ -377,6 +396,7 @@ const AppTabsRouteWithChildren =
 interface AppRouteChildren {
   AppTabsRoute: typeof AppTabsRouteWithChildren
   AppAwardsRoute: typeof AppAwardsRoute
+  AppPlatesRoute: typeof AppPlatesRoute
   AppWorkoutRoute: typeof AppWorkoutRoute
   AppRoutinesRoutineIdRoute: typeof AppRoutinesRoutineIdRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
@@ -385,6 +405,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppTabsRoute: AppTabsRouteWithChildren,
   AppAwardsRoute: AppAwardsRoute,
+  AppPlatesRoute: AppPlatesRoute,
   AppWorkoutRoute: AppWorkoutRoute,
   AppRoutinesRoutineIdRoute: AppRoutinesRoutineIdRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,

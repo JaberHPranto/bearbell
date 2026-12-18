@@ -151,4 +151,12 @@ export function toLocalRow<T extends SyncTableName>(
     : { error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') };
 }
 
-const NUMERIC_PROPS = new Set(['weightKg', 'value', 'kg', 'cm', 'volumeKg']);
+const NUMERIC_PROPS = new Set([
+  'weightKg',
+  'value',
+  'kg',
+  'cm',
+  'volumeKg',
+  'barKg',
+  'aiBudgetUsd',
+]);

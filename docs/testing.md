@@ -121,3 +121,11 @@ Before a release, in the production build on the S24:
 5. Quick log one typed line and Apply it.
 6. Check Profile › AI cost and Profile › Reminders status.
 7. Confirm the same data shows on a second signed-in browser after a sync.
+
+## Plates (Today › Plates)
+
+1. **Same on both sides.** Total 100, bar 20: each side shows 25 + 15 and the bar picture matches.
+2. **Short of a plate.** Plates free: 25 to 1 and 20 and 15 to 0. Total 70: one side 25, the other 15 + 10, with the "Same weight, different plates" note. Reset brings the full set back.
+3. **Decimals.** Bar or machine 17.5 (the keyboard shows a decimal point), total 57.5: 15 + 5 a side. Leave and come back: the bar is still 17.5, and Today's tile says "17.5 kg bar". 0 works for a plate-only machine.
+4. **Can't make it.** Total 151: "This loads 150 kg".
+5. **Set weights.** In a workout, type 62.5 or 17.5 into a set's kg on the phone: the decimal point is on the keyboard and the value is kept.

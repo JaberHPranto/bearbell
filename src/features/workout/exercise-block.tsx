@@ -463,7 +463,10 @@ function NumberCell({
 
   return (
     <input
-      type="text"
+      // Decimal fields are number inputs: some phone keyboards (Samsung) show no decimal point
+      // for a text field with inputMode="decimal", which made 17.5 impossible to type.
+      type={inputMode === 'decimal' ? 'number' : 'text'}
+      step={inputMode === 'decimal' ? 'any' : undefined}
       inputMode={inputMode}
       enterKeyHint="next"
       autoComplete="off"
@@ -473,6 +476,8 @@ function NumberCell({
       value={text}
       placeholder={placeholder}
       onChange={(e) => {
+        // A number input reports "" for text it can't read (a stray comma): keep what's saved.
+        if (e.target.validity.badInput) return;
         setText(e.target.value);
         const parsed = parse(e.target.value);
         if (parsed !== undefined) onCommit(parsed);
@@ -481,7 +486,7 @@ function NumberCell({
         if (parse(text) === undefined) setText(value === null ? '' : format(value));
       }}
       className={cn(
-        'h-11 w-full min-w-0 rounded-xl border border-line bg-bg text-center text-[17px] font-extrabold text-ink tabular-nums outline-none placeholder:text-muted/70 focus:border-ember aria-invalid:border-danger',
+        'h-11 w-full min-w-0 rounded-xl border border-line bg-bg text-center text-[17px] font-extrabold text-ink tabular-nums outline-none placeholder:text-muted/70 focus:border-ember aria-invalid:border-danger [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
         readOnly && 'border-transparent bg-transparent',
       )}
     />
