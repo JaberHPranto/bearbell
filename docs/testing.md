@@ -124,8 +124,7 @@ Before a release, in the production build on the S24:
 
 ## Plates (Today › Plates)
 
-1. **Same on both sides.** Total 100, bar 20: each side shows 25 + 15 and the bar picture matches.
-2. **Short of a plate.** Plates free: 25 to 1 and 20 and 15 to 0. Total 70: one side 25, the other 15 + 10, with the "Same weight, different plates" note. Reset brings the full set back.
-3. **Decimals.** Bar or machine 17.5 (the keyboard shows a decimal point), total 57.5: 15 + 5 a side. Leave and come back: the bar is still 17.5, and Today's tile says "17.5 kg bar". 0 works for a plate-only machine.
-4. **Can't make it.** Total 151: "This loads 150 kg".
-5. **Set weights.** In a workout, type 62.5 or 17.5 into a set's kg on the phone: the decimal point is on the keyboard and the value is kept.
+1. **Your 80 kg.** Bar 0, goal 80: each side shows "/ 40 kg". Tap 20 and 20 on the left, 25 and 10 on the right: Left ✓, Right "5 to go", bottom "Left is 5 kg heavier". Add 5 on the right: both ✓, "Both sides match · 80 kg ✓".
+2. **Remove.** Tap a plate in a side's list: it comes off and the totals update. Too much on a side says "… over". Clear empties both.
+3. **Bar.** 20 with goal 100: "40 kg a side + 20 kg bar". Type 17.5 (the keyboard shows a decimal point). Leave and come back: the bar is still 17.5, and Today's tile says "17.5 kg bar".
+4. **Set weights.** In a workout, type 62.5 or 17.5 into a set's kg on the phone: the decimal point is on the keyboard and the value is kept.

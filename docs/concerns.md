@@ -214,7 +214,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ### Plates
 
-- The bar or machine weight is one remembered value, not per exercise; quick picks cover 0, 10, 15 and 20 kg. Plates free resets to two of each size a side every visit (it's what's free right now, not a setting). Plate sizes come from settings (`plates_kg`) with no editor yet.
+- You load by hand: tap the plates you put on each side; the screen adds each side against half the goal. Nothing is suggested and nothing is saved except the bar weight, which is one remembered value, not per exercise. Plate sizes come from settings (`plates_kg`) with no editor yet.
 - Body weight moved off Today's folders; it's still the Body weight card in Profile.
 
 ## Not yet verified on a real device
