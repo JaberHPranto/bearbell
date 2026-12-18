@@ -1,8 +1,8 @@
 import { Popover } from '@base-ui/react/popover';
-import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { Select } from '@base-ui/react/select';
+import { ArrowDown01Icon, ArrowRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import type { Muscle } from '@shared/vocab.ts';
 import { Link } from '@tanstack/react-router';
-import { motion } from 'motion/react';
 import { type CSSProperties, useRef } from 'react';
 import { useSessionList } from '@/data/history';
 import {
@@ -15,8 +15,8 @@ import {
   type PeriodKind,
   PREVIOUS_NAME,
   percentChange,
+  periodAt,
   periodDates,
-  periodTitle,
   periodTotals,
   type VolumeBucket,
   volumeBuckets,
@@ -27,7 +27,6 @@ import { compactVolume, formatVolume, type LoggedSet } from '@/domain/volume';
 import { Card } from '@/ui/card';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
-import { spring } from '@/ui/motion';
 import { GROUP_LABEL } from '../exercises/labels';
 import { BodyHeat, type HeatLevel } from '../workout/body-map';
 import { shortDate } from './charts';
@@ -39,45 +38,65 @@ const KIND_LABEL: Record<PeriodKind, string> = {
   quarter: '3 months',
 };
 
-/** Week · 2 weeks · Month · 3 months, as chips so they read apart from the Stats | History tabs. */
+const OPTION_LABEL: Record<PeriodKind, string> = {
+  week: 'This week',
+  fortnight: 'Last 2 weeks',
+  month: 'This month',
+  quarter: 'Last 3 months',
+};
+
+/** A dropdown for the window the cards below show; each option carries its dates. */
 export function PeriodPicker({
   kind: current,
+  today,
   onKind,
 }: {
   kind: PeriodKind;
+  today: IsoDate;
   onKind: (kind: PeriodKind) => void;
 }) {
   return (
-    <fieldset className="flex gap-2 overflow-x-auto">
-      <legend className="sr-only">Show stats for</legend>
-      {PERIOD_KINDS.map((kind) => {
-        const active = kind === current;
-        return (
-          <button
-            key={kind}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onKind(kind)}
-            className={cn(
-              'relative flex h-11 shrink-0 items-center rounded-full border-[1.5px] px-4 text-[13px] font-extrabold transition-colors duration-200',
-              active
-                ? 'border-ember text-ember-ink'
-                : 'border-line bg-surface text-muted active:bg-sub',
-            )}
-          >
-            {active && (
-              <motion.span
-                layoutId="stats-period"
-                transition={spring.snappy}
-                aria-hidden
-                className="absolute inset-0 rounded-full bg-ember-soft"
-              />
-            )}
-            <span className="relative">{KIND_LABEL[kind]}</span>
-          </button>
-        );
-      })}
-    </fieldset>
+    <Select.Root
+      value={current}
+      onValueChange={(v) => v && onKind(v as PeriodKind)}
+      items={PERIOD_KINDS.map((k) => ({ value: k, label: OPTION_LABEL[k] }))}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <Select.Label className="text-sm font-extrabold text-muted">Showing</Select.Label>
+        <Select.Trigger className="flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-line bg-surface pr-3 pl-4 text-sm font-extrabold text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-ember active:bg-sub data-[popup-open]:border-ember">
+          <Select.Value />
+          <span className="font-bold text-muted">· {periodDates(periodAt(current, today, 0))}</span>
+          <Select.Icon className="text-muted transition-transform duration-200 data-[popup-open]:rotate-180">
+            <Icon icon={ArrowDown01Icon} size={16} />
+          </Select.Icon>
+        </Select.Trigger>
+      </div>
+      <Select.Portal>
+        <Select.Positioner alignItemWithTrigger={false} side="bottom" align="end" sideOffset={6}>
+          <Select.Popup className="min-w-[var(--anchor-width)] origin-[var(--transform-origin)] rounded-tile border border-line bg-surface p-1.5 shadow-card transition-[transform,opacity] duration-150 data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0">
+            {PERIOD_KINDS.map((k) => (
+              <Select.Item
+                key={k}
+                value={k}
+                className="flex min-h-11 cursor-default items-center gap-3 rounded-xl px-3 outline-none select-none data-[highlighted]:bg-sub data-[selected]:text-ember-ink"
+              >
+                <span className="flex flex-1 flex-col">
+                  <Select.ItemText className="text-sm font-extrabold">
+                    {OPTION_LABEL[k]}
+                  </Select.ItemText>
+                  <span className="text-xs font-bold text-muted">
+                    {periodDates(periodAt(k, today, 0))}
+                  </span>
+                </span>
+                <Select.ItemIndicator>
+                  <Icon icon={Tick02Icon} size={18} strokeWidth={3} />
+                </Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   );
 }
 
@@ -100,8 +119,10 @@ export function VolumeCard({
   return (
     <Card className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-lg font-semibold">{periodTitle(period)}</h2>
-        <span className="text-xs font-bold text-muted">{periodDates(period)}</span>
+        <h2 className="font-display text-lg font-semibold">Volume</h2>
+        <span className="text-xs font-bold text-muted">
+          {period.kind === 'quarter' ? 'per week' : 'per day'}
+        </span>
       </div>
       <p className="font-display text-3xl font-semibold tabular-nums">
         {formatVolume(totals.volumeKg)} <span className="text-base text-muted">kg</span>
@@ -128,8 +149,7 @@ export function VolumeCard({
         </p>
       )}
       <p className="text-xs font-bold text-muted">
-        Volume {period.kind === 'quarter' ? 'per week' : 'per day'}: working sets, weight × reps.
-        Tap a bar for its workouts.
+        Working sets, weight × reps. Tap a bar for its workouts.
       </p>
     </Card>
   );

@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import {
+  type PushTestResult,
   type ReminderSettings,
+  sendPushTest,
   updateReminderSettings,
   usePush,
   useReminderSettings,
@@ -15,7 +18,16 @@ export function RemindersCard() {
   const store = useStore();
   const push = usePush();
   const settings = useReminderSettings();
+  const [test, setTest] = useState<PushTestResult | 'sending' | null>(null);
   if (!settings) return null;
+  const runTest = async () => {
+    setTest('sending');
+    try {
+      setTest(await sendPushTest());
+    } catch {
+      setTest({ ok: false, message: 'Couldn’t reach the server. Check your connection.' });
+    }
+  };
   const save = (changes: Partial<ReminderSettings>) => updateReminderSettings(store, changes);
 
   return (
@@ -74,9 +86,22 @@ export function RemindersCard() {
             checked={settings.remindFood}
             onChange={(remindFood) => save({ remindFood })}
           />
-          <Button variant="secondary" onClick={push.disable} disabled={push.busy}>
-            Turn off on this phone
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={runTest} disabled={test === 'sending'}>
+              {test === 'sending' ? 'Sending…' : 'Send a test'}
+            </Button>
+            <Button variant="secondary" onClick={push.disable} disabled={push.busy}>
+              Turn off here
+            </Button>
+          </div>
+          {test && test !== 'sending' && (
+            <p
+              role="status"
+              className={`text-sm font-bold ${test.ok ? 'text-ember-ink' : 'text-danger'}`}
+            >
+              {test.message}
+            </p>
+          )}
         </>
       )}
       {push.error && (

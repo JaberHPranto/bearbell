@@ -92,6 +92,30 @@ The job runs every 15 minutes. See its last runs with:
 select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;
 ```
 
+### When reminders don't arrive
+
+1. Open Bearbell from the home-screen icon, go to **Profile › Reminders** and tap **Send a test**. It sends one notification to this phone straight away and says what went wrong if it can't:
+
+   | Message | Fix |
+   |---|---|
+   | The push function isn't deployed | `pnpm functions:deploy`, then `supabase functions deploy push --use-api --no-verify-jwt` |
+   | The server refused the request | Redeploy `push` with `--no-verify-jwt` (it checks your session itself), or sign in again |
+   | Missing function secret … | `supabase secrets set` that secret (step 4.2) |
+   | This phone's subscription isn't saved | Turn reminders off on this phone, then on again |
+   | The push service rejected the server's keys | `VAPID_PUBLIC_KEY` (secret) and `VITE_VAPID_PUBLIC_KEY` (Cloudflare build) are from different key pairs. Use one pair; rebuild the app; turn reminders off and on |
+   | Sent, but nothing shows | Android: Chrome's notifications for the site or the installed app are off, or battery saver is holding them |
+
+   "Reminders aren't set up on this server yet" in the card means the app was built without `VITE_VAPID_PUBLIC_KEY`: add it in Cloudflare and redeploy.
+2. If the test works but scheduled reminders don't, check the cron side in **SQL Editor**:
+
+   ```sql
+   select status, return_message, start_time from cron.job_run_details order by start_time desc limit 5;
+   select status_code, content, created from net._http_response order by created desc limit 5;  -- what push answered
+   select * from push_log order by sent_at desc limit 5;
+   ```
+
+   A `403 forbidden` from push means the Vault `push_cron_secret` differs from the `CRON_SECRET` secret. `{"sent":0,"failed":[]}` is normal outside reminder times: a reminder goes out only in the 15-minute run that covers its time (Dhaka time), once a day, and not on a day you already trained. Failed sends are listed in `failed` with the push service's answer.
+
 ## 5. AI (optional)
 
 Without this, every AI feature falls back to doing it by hand.

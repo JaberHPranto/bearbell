@@ -108,6 +108,77 @@ export function usePush(): PushState {
   return { support, permission, subscribed, busy, error, enable, disable };
 }
 
+// ── Test notification ────────────────────────────────────────────────────────────────────
+
+export type PushTestResult = { ok: boolean; message: string };
+
+type TestResponse = {
+  results?: { host: string; thisDevice: boolean; ok: boolean; status?: number; detail?: string }[];
+  error?: string;
+};
+
+/**
+ * Asks the push function to send a test notification to every phone this account switched
+ * reminders on for, and turns its answer into one sentence about what, if anything, is wrong.
+ */
+export async function sendPushTest(): Promise<PushTestResult> {
+  let endpoint: string | undefined;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    endpoint = (await reg.pushManager.getSubscription())?.endpoint;
+  } catch {
+    // Not fatal: the server can still test the other phones.
+  }
+  const { data, error } = await supabase.functions.invoke<TestResponse>('push', {
+    body: { test: true, endpoint },
+  });
+  if (error) {
+    const response = (error as { context?: Response }).context;
+    const status = response?.status;
+    const body = (await response?.json?.().catch(() => null)) as TestResponse | null;
+    if (status === 404)
+      return { ok: false, message: 'The push function isn’t deployed on the server.' };
+    if (body?.error?.startsWith('Missing function secret'))
+      return { ok: false, message: `${body.error}. Set it with supabase secrets set.` };
+    if (status === 401)
+      return {
+        ok: false,
+        message:
+          'The server refused the request. Redeploy push with --no-verify-jwt, or sign in again.',
+      };
+    return {
+      ok: false,
+      message: `The push function failed${body?.error ? `: ${body.error}` : ` (${status ?? 'no answer'})`}.`,
+    };
+  }
+  const results = data?.results ?? [];
+  const mine = results.find((r) => r.thisDevice);
+  if (!mine) {
+    return {
+      ok: false,
+      message:
+        'This phone’s subscription isn’t saved on the server. Turn reminders off on this phone, then on again.',
+    };
+  }
+  if (mine.ok)
+    return { ok: true, message: 'Sent. It should pop up on this phone within a few seconds.' };
+  if (mine.status === 404 || mine.status === 410)
+    return {
+      ok: false,
+      message: 'This phone’s subscription had expired. Turn reminders on again.',
+    };
+  if (mine.status === 401 || mine.status === 403)
+    return {
+      ok: false,
+      message:
+        'The push service rejected the server’s keys: VAPID_PUBLIC_KEY on the server must match VITE_VAPID_PUBLIC_KEY in the app build.',
+    };
+  return {
+    ok: false,
+    message: `${mine.host} answered ${mine.status ?? 'with an error'}${mine.detail ? `: ${mine.detail}` : ''}.`,
+  };
+}
+
 // ── Which reminders ──────────────────────────────────────────────────────────────────────
 
 export type ReminderSettings = {

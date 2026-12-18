@@ -7,7 +7,6 @@ import {
   percentChange,
   periodAt,
   periodDates,
-  periodTitle,
   periodTotals,
   previousPeriod,
   volumeBuckets,
@@ -72,12 +71,10 @@ describe('periodAt', () => {
   it('names the window', () => {
     const at = (kind: Parameters<typeof periodAt>[0], offset: number) =>
       periodAt(kind, TODAY, offset);
-    expect(periodTitle(at('week', 0))).toBe('This week');
-    expect(periodTitle(at('week', -1))).toBe('Last week');
-    expect(periodTitle(at('week', -2))).toBe('30 Nov – 6 Dec');
+    expect(periodDates(at('week', -2))).toBe('30 Nov – 6 Dec');
     expect(periodDates(at('week', 0))).toBe('14–20 Dec');
-    expect(periodTitle(at('month', -1))).toBe('November');
-    expect(periodTitle(at('quarter', 0))).toBe('Oct – Dec');
+    expect(periodDates(at('quarter', 0))).toBe('Oct – Dec');
+    expect(periodDates(at('month', 0))).toBe('December 2026');
     expect(previousPeriod(at('month', 0), TODAY).start).toBe('2026-11-01');
   });
 });

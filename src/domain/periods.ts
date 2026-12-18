@@ -73,24 +73,10 @@ function span(start: IsoDate, end: IsoDate): string {
     : `${fmt(dm, start)} – ${fmt(dm, end)}`;
 }
 
-/** A heading for the window, e.g. "This week", "Last week", "November", "Oct – Dec". */
-export function periodTitle(p: Period): string {
-  switch (p.kind) {
-    case 'week':
-      return p.offset === 0 ? 'This week' : p.offset === -1 ? 'Last week' : span(p.start, p.end);
-    case 'fortnight':
-      return p.offset === 0 ? 'Last 2 weeks' : span(p.start, p.end);
-    case 'month':
-      return p.offset === 0 ? 'This month' : fmt(monthName, p.start);
-    case 'quarter':
-      return `${fmt(monthShort, p.start)} – ${fmt(monthShort, p.end)}`;
-  }
-}
-
-/** The dates under the heading, e.g. "14–20 Dec", "December 2026". */
+/** The dates the window covers, e.g. "14–20 Dec", "December 2026", "Oct – Dec". */
 export function periodDates(p: Period): string {
   if (p.kind === 'month') return `${fmt(monthName, p.start)} ${p.start.slice(0, 4)}`;
-  if (p.kind === 'quarter') return p.end.slice(0, 4);
+  if (p.kind === 'quarter') return `${fmt(monthShort, p.start)} – ${fmt(monthShort, p.end)}`;
   return span(p.start, p.end);
 }
 

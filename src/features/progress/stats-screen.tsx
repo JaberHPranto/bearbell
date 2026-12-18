@@ -37,7 +37,7 @@ export function StatsScreen() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PeriodPicker kind={kind} onKind={setKind} />
+      <PeriodPicker kind={kind} today={today} onKind={setKind} />
       <VolumeCard sets={sets} period={period} today={today} />
       <MuscleCard sets={sets} period={period} today={today} firstWorkout={firstWorkout} />
       <RecencyCard />
