@@ -214,7 +214,7 @@ Weight accepts 20-500 kg and measurements 5-300 cm; one live row per date (and k
 
 ### Plates
 
-- You load by hand: tap the plates you put on each side; the screen adds each side against half the goal. Nothing is suggested and nothing is saved except the bar weight, which is one remembered value, not per exercise. Plate sizes come from settings (`plates_kg`) with no editor yet.
+- You load by hand: pick a side, tap plates in the rack, tap a plate on the bar to take it off. A plate on the bar is as narrow as the plate (11–20 px), under the 44 px touch target; fine so far, revisit if mis-taps happen. Plates and the bar use fixed colours (`--plate-*`, `--bar-*`) in both themes; the screen adds each side against half the goal. Nothing is suggested and nothing is saved except the bar weight, which is one remembered value, not per exercise. Plate sizes come from settings (`plates_kg`) with no editor yet.
 - Body weight moved off Today's folders; it's still the Body weight card in Profile.
 
 ## Not yet verified on a real device

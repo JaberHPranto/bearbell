@@ -30,6 +30,25 @@
   --medal-gold-rim: #a37a14;
   --medal-gem: #7f8cf5;
   --medal-gem-rim: #4350c2;
+  /* Plates and the bar are things in the gym: the same colours in both themes. */
+  --plate-25: #a8430a;
+  --plate-25-rim: #8a3708;
+  --plate-20: #2e211b;
+  --plate-20-rim: #5a4a40;
+  --plate-15: #f2701f;
+  --plate-15-rim: #d65f12;
+  --plate-10: #7a6659;
+  --plate-10-rim: #65534a;
+  --plate-5: #fde3d2;
+  --plate-5-rim: #f2701f;
+  --plate-small: #ffffff;
+  --plate-2_5-rim: #a8430a;
+  --plate-1_25-rim: #c9b7a7;
+  --plate-ink: #2e211b;
+  --plate-label: #a8430a;
+  --bar-steel: #cbb9a8;
+  --bar-steel-hi: #e3d4c5;
+  --bar-knurl: #b9a594;
   --card-shadow: 0 6px 18px rgb(120 72 40 / 0.07);
   color-scheme: light;
 }

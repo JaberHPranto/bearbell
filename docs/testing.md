@@ -124,7 +124,7 @@ Before a release, in the production build on the S24:
 
 ## Plates (Today › Plates)
 
-1. **Your 80 kg.** Bar 0, goal 80: each side shows "/ 40 kg". Tap 20 and 20 on the left, 25 and 10 on the right: Left ✓, Right "5 to go", bottom "Left is 5 kg heavier". Add 5 on the right: both ✓, "Both sides match · 80 kg ✓".
-2. **Remove.** Tap a plate in a side's list: it comes off and the totals update. Too much on a side says "… over". Clear empties both.
+1. **Your 80 kg.** Bar 0, goal 80: each side shows "/ 40 kg". With Left picked, tap 20 and 20 in the rack; pick Right, tap 25 and 10. The bar shows 20 + 20 left and 25 + 10 right (heaviest by the collar), Left ✓, Right "5 to go", bottom "Left is 5 kg heavier". Add 5 on the right: both ✓, "Both sides match · 80 kg ✓".
+2. **Remove.** Tap a plate on the bar: it comes off and the totals update. Plates look the same in dark mode. Too much on a side says "… over". Clear empties both.
 3. **Bar.** 20 with goal 100: "40 kg a side + 20 kg bar". Type 17.5 (the keyboard shows a decimal point). Leave and come back: the bar is still 17.5, and Today's tile says "17.5 kg bar".
 4. **Set weights.** In a workout, type 62.5 or 17.5 into a set's kg on the phone: the decimal point is on the keyboard and the value is kept.
